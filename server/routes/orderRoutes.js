@@ -4,7 +4,7 @@ import {
   getAllOrders,
   getMyOrders,
   getOrderById,
-  updateOrderToDelivered,
+  updateOrderStatus,
 } from "../controllers/orderController.js";
 import { adminOnly, protect } from "../middleware/authMiddleware.js";
 
@@ -19,6 +19,6 @@ router.route("/myorders").get(protect, getMyOrders);
 
 router.route("/:id").get(protect, getOrderById);
 
-router.route("/:id/deliver").put(protect, adminOnly, updateOrderToDelivered); // Admin marks as delivered
+router.route("/:id/status").put(protect, adminOnly, updateOrderStatus); // Admin ships, delivers or cancels
 
 export default router;

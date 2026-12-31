@@ -6,7 +6,7 @@ import generateToken from "../utils/generateToken.js";
 // @access  Public
 export const registerUser = async (req, res) => {
   try {
-    const { name, email, password, role } = req.body;
+    const { name, email, password } = req.body;
 
     // Check if user already exists
     const userExists = await User.findOne({ email });
@@ -16,12 +16,13 @@ export const registerUser = async (req, res) => {
         .json({ message: "User already exists with this email" });
     }
 
-    // Create user (role defaults to 'customer' unless specified)
+    // Public sign-ups are always customers. Admins are created with
+    // "npm run admin:create", never through this endpoint.
     const user = await User.create({
       name,
       email,
       password,
-      role: role || "customer",
+      role: "customer",
     });
 
     if (user) {

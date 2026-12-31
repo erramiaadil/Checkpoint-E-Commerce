@@ -1,196 +1,227 @@
-import ArrowBackIcon from "@mui/icons-material/ArrowBack";
+import LocalShippingOutlinedIcon from "@mui/icons-material/LocalShippingOutlined";
+import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
 import {
-  Alert,
   Box,
+  Breadcrumbs,
   Button,
-  CircularProgress,
   Container,
-  Divider,
   Rating,
-  TextField,
   Typography,
 } from "@mui/material";
-import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Link, useParams } from "react-router-dom";
 import axiosClient from "../api/axiosClient";
+import BuyBar from "../components/BuyBar";
+import EmptyState from "../components/EmptyState";
+import Loader from "../components/Loader";
+import ProductGallery from "../components/ProductGallery";
+import ProductGrid from "../components/ProductGrid";
+import QuantityInput from "../components/QuantityInput";
+import Reviews from "../components/Reviews";
+import Specifications from "../components/Specifications";
+import { LOW_STOCK_LIMIT } from "../constants";
 import { useCart } from "../context/CartContext";
+import useApi from "../hooks/useApi";
+import usePageTitle from "../hooks/usePageTitle";
+import { formatPrice, getErrorMessage, plural } from "../utils/format";
 
-export default function ProductDetailsPage() {
-  const { id } = useParams();
-  const navigate = useNavigate();
+const crumbSx = {
+  color: "text.secondary",
+  textDecoration: "none",
+  "&:hover": { textDecoration: "underline" },
+};
+
+function StockLabel({ stock }) {
+  if (stock <= 0) {
+    return (
+      <Typography sx={{ color: "error.main", fontWeight: 600 }}>
+        Sold out
+      </Typography>
+    );
+  }
+  const low = stock <= LOW_STOCK_LIMIT;
+  return (
+    <Typography
+      sx={{ color: low ? "warning.main" : "success.main", fontWeight: 600 }}
+    >
+      {low ? `Only ${stock} left` : "In stock"}
+    </Typography>
+  );
+}
+
+function ProductDetails({ id }) {
   const { addToCart } = useCart();
-
+  const { data: related } = useApi(`/products/${id}/related`);
   const [product, setProduct] = useState(null);
   const [qty, setQty] = useState(1);
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const addButton = useRef(null);
+
+  usePageTitle(product?.name);
 
   useEffect(() => {
-    const fetchProduct = async () => {
-      try {
-        setLoading(true);
-        setError("");
-        const { data } = await axiosClient.get(`/products/${id}`);
-        setProduct(data);
-      } catch (err) {
-        setError(
-          err.response?.data?.message || "Failed to load product details",
-        );
-      } finally {
-        setLoading(false);
-      }
+    let active = true;
+    axiosClient
+      .get(`/products/${id}`)
+      .then(({ data }) => active && setProduct(data))
+      .catch(
+        (err) =>
+          active &&
+          setError(getErrorMessage(err, "We couldn't load this product.")),
+      );
+    return () => {
+      active = false;
     };
-
-    fetchProduct();
   }, [id]);
 
-  if (loading) {
-    return (
-      <Box
-        sx={{
-          display: "flex",
-          justifyContent: "center",
-          alignItems: "center",
-          minHeight: "60vh",
-        }}
-      >
-        <CircularProgress />
-      </Box>
-    );
-  }
+  // A review changes the average shown here
+  const refreshRating = () => {
+    axiosClient
+      .get(`/products/${id}`)
+      .then(({ data }) => setProduct(data))
+      .catch(() => {}); // The review is saved; the old average can stay for now
+  };
 
-  if (error || !product) {
+  if (error) {
     return (
-      <Container sx={{ py: 6 }}>
-        <Alert severity="error" sx={{ mb: 2 }}>
-          {error || "Product not found"}
-        </Alert>
-        <Button startIcon={<ArrowBackIcon />} onClick={() => navigate("/")}>
-          Back to Products
-        </Button>
-      </Container>
+      <EmptyState
+        title="This product isn't available"
+        text={error}
+        actionLabel="Browse products"
+        actionTo="/?category=All"
+      />
     );
   }
+  if (!product) return <Loader />;
 
   return (
-    <Container sx={{ py: 4 }}>
-      <Button
-        startIcon={<ArrowBackIcon />}
-        onClick={() => navigate(-1)}
-        sx={{ mb: 3 }}
-      >
-        Back
-      </Button>
+    <Container maxWidth="xl" sx={{ pt: { xs: 2, md: 3 } }}>
+      <Breadcrumbs sx={{ mb: { xs: 2, md: 3 }, fontSize: "0.9rem" }}>
+        <Box component={Link} to="/" sx={crumbSx}>
+          Home
+        </Box>
+        <Box
+          component={Link}
+          to={`/?category=${encodeURIComponent(product.category)}`}
+          sx={crumbSx}
+        >
+          {product.category}
+        </Box>
+      </Breadcrumbs>
 
       <Box
         sx={{
           display: "grid",
-          gridTemplateColumns: {
-            xs: "minmax(0, 1fr)",
-            md: "repeat(2, minmax(0, 1fr))",
-          },
-          gap: { xs: 3, md: 5 },
+          gridTemplateColumns: { md: "minmax(0, 7fr) minmax(0, 5fr)" },
+          gap: { xs: 3, md: 7 },
           alignItems: "start",
         }}
       >
-        <Box sx={{ minWidth: 0 }}>
-          <Box
-            component="img"
-            src={product.image}
-            alt={product.name}
-            sx={{
-              width: "100%",
-              aspectRatio: "1 / 1",
-              maxHeight: 450,
-              objectFit: "cover",
-              borderRadius: 2,
-            }}
-          />
-        </Box>
+        <ProductGallery
+          photos={[product.image, ...(product.images ?? [])]}
+          name={product.name}
+        />
 
-        <Box sx={{ minWidth: 0 }}>
-          <Typography variant="h4" fontWeight={700} gutterBottom>
+        <Box sx={{ position: { md: "sticky" }, top: 150 }}>
+          <Typography variant="h2" component="h1">
             {product.name}
           </Typography>
-          <Box
-            sx={{
-              display: "flex",
-              alignItems: "center",
-              flexWrap: "wrap",
-              gap: 1,
-              mb: 2,
-            }}
-          >
-            <Rating value={product.rating || 0} precision={0.5} readOnly />
-            <Typography variant="body2" color="text.secondary">
-              ({product.numReviews || 0} customer reviews)
-            </Typography>
-          </Box>
-          <Typography
-            variant="h5"
-            color="primary.main"
-            fontWeight={700}
-            sx={{ mb: 2 }}
-          >
-            ${Number(product.price).toFixed(2)}
-          </Typography>
-          <Divider sx={{ my: 2 }} />
-          <Typography variant="body1" color="text.secondary" sx={{ mb: 2 }}>
-            {product.description}
-          </Typography>
-          <Typography
-            variant="subtitle2"
-            color={product.stock > 0 ? "success.main" : "error.main"}
-            sx={{ mb: 3 }}
-          >
-            {product.stock > 0
-              ? `In Stock (${product.stock} units available)`
-              : "Out of Stock"}
-          </Typography>
-
-          {product.stock > 0 && (
-            <Box
-              sx={{
-                display: "flex",
-                alignItems: "center",
-                flexWrap: "wrap",
-                gap: 2,
-                mb: 3,
-              }}
-            >
-              <TextField
-                type="number"
-                label="Quantity"
+          {product.numReviews > 0 && (
+            <Box sx={{ mt: 1.5, display: "flex", alignItems: "center", gap: 1 }}>
+              <Rating
+                value={product.rating}
+                precision={0.1}
                 size="small"
-                inputProps={{ min: 1, max: product.stock }}
-                value={qty}
-                onChange={(e) => {
-                  const val = parseInt(e.target.value, 10);
-                  if (!isNaN(val)) {
-                    // Prevent entering less than 1 or more than available stock
-                    setQty(Math.min(product.stock, Math.max(1, val)));
-                  }
-                }}
-                sx={{
-                  width: 100,
-                  "& .MuiInputBase-root": { height: 48 },
-                }}
+                readOnly
               />
-              <Button
-                variant="contained"
-                size="large"
-                sx={{ height: 48 }}
-                onClick={() => {
-                  addToCart(product, qty);
-                  navigate("/cart");
-                }}
+              <Typography
+                component="a"
+                href="#reviews"
+                variant="body2"
+                sx={{ color: "inherit" }}
               >
-                Add to Cart
-              </Button>
+                {product.rating.toFixed(1)} ({plural(product.numReviews, "review")})
+              </Typography>
             </Box>
           )}
+          <Typography sx={{ mt: 2, fontSize: "1.625rem", fontWeight: 700 }}>
+            {formatPrice(product.price)}
+          </Typography>
+          <Typography sx={{ mt: 2, color: "text.secondary" }}>
+            {product.description}
+          </Typography>
+
+          <Box sx={{ mt: 3 }}>
+            <StockLabel stock={product.stock} />
+          </Box>
+          <Box sx={{ mt: 1.5, display: "flex", gap: 1.5 }}>
+            {product.stock > 0 && (
+              <QuantityInput
+                label="Quantity"
+                value={qty}
+                max={product.stock}
+                onChange={setQty}
+              />
+            )}
+            <Button
+              ref={addButton}
+              variant="contained"
+              size="large"
+              disabled={product.stock <= 0}
+              onClick={() => addToCart(product, qty)}
+              sx={{ flexGrow: 1 }}
+            >
+              {product.stock > 0 ? "Add to cart" : "Sold out"}
+            </Button>
+          </Box>
+
+          <Box
+            sx={{
+              mt: 4,
+              pt: 3,
+              display: "grid",
+              gap: 1.5,
+              borderTop: 1,
+              borderColor: "divider",
+            }}
+          >
+            <Box sx={{ display: "flex", gap: 1.5 }}>
+              <LocalShippingOutlinedIcon />
+              <Typography>Free shipping on every order</Typography>
+            </Box>
+            <Box sx={{ display: "flex", gap: 1.5 }}>
+              <ReceiptLongOutlinedIcon />
+              <Typography>Follow your order from your account</Typography>
+            </Box>
+          </Box>
         </Box>
       </Box>
+
+      {product.specs?.length > 0 && <Specifications specs={product.specs} />}
+
+      <Reviews productId={id} onChange={refreshRating} />
+
+      {related?.length > 0 && (
+        <Box component="section" sx={{ mt: { xs: 7, md: 11 } }}>
+          <Typography variant="h2" sx={{ mb: 3 }}>
+            You might also like
+          </Typography>
+          <ProductGrid products={related} fourInARow />
+        </Box>
+      )}
+
+      <BuyBar
+        product={product}
+        qty={qty}
+        buttonRef={addButton}
+        onAdd={() => addToCart(product, qty)}
+      />
     </Container>
   );
+}
+
+export default function ProductDetailsPage() {
+  const { id } = useParams();
+  // A new key resets quantity and data when moving between products
+  return <ProductDetails key={id} id={id} />;
 }

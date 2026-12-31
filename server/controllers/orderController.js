@@ -1,65 +1,115 @@
+import mongoose from "mongoose";
 import Order from "../models/Order.js";
 import Product from "../models/Product.js";
+import User from "../models/User.js";
+import { roundMoney } from "../utils/money.js";
+import { withStatus } from "../utils/orderStages.js";
+import { paginate } from "../utils/paginate.js";
+import { contains, readText, readTimeZone } from "../utils/query.js";
+
+// Put back stock that was reserved for an order that could not be completed
+const releaseStock = async (reserved) => {
+  for (const { product, qty } of reserved) {
+    await Product.findByIdAndUpdate(product, { $inc: { stock: qty } });
+  }
+};
 
 // @desc    Create new order & decrement product inventory
 // @route   POST /api/orders
 // @access  Private
 export const createOrder = async (req, res) => {
-  try {
-    const {
-      orderItems,
-      shippingAddress,
-      paymentMethod,
-      itemsPrice,
-      shippingPrice,
-      totalPrice,
-    } = req.body;
+  const reserved = [];
 
-    if (!orderItems || orderItems.length === 0) {
+  try {
+    const { orderItems, shippingAddress, paymentMethod } = req.body;
+
+    if (!Array.isArray(orderItems) || orderItems.length === 0) {
       return res.status(400).json({ message: "No order items provided" });
     }
 
-    // 2. Validate inventory availability before saving order
+    // 1. Only the product id and quantity are taken from the client.
+    //    Repeated lines for the same product are combined.
+    const quantities = new Map();
     for (const item of orderItems) {
-      const product = await Product.findById(item._id);
-      if (!product) {
+      if (!mongoose.isValidObjectId(item?._id)) {
+        return res.status(400).json({ message: "Invalid product ID" });
+      }
+      if (!Number.isInteger(item.qty) || item.qty < 1) {
         return res
-          .status(404)
-          .json({ message: `Product "${item.name}" not found` });
+          .status(400)
+          .json({ message: "Quantity must be a whole number of at least 1" });
       }
-      if (product.stock < item.qty) {
-        return res.status(400).json({
-          message: `Insufficient stock for "${item.name}". Only ${product.stock} units left.`,
-        });
-      }
+      const id = String(item._id);
+      quantities.set(id, (quantities.get(id) || 0) + item.qty);
     }
 
-    // 3. Create the order
+    // 2. Build the order lines from the database, including the price
+    const items = [];
+    for (const [id, qty] of quantities) {
+      const product = await Product.findById(id);
+      if (!product) {
+        return res.status(404).json({ message: "Product not found" });
+      }
+      if (product.stock < qty) {
+        return res.status(400).json({
+          message: `Insufficient stock for "${product.name}". Only ${product.stock} units left.`,
+        });
+      }
+      items.push({
+        product: product._id,
+        name: product.name,
+        image: product.image,
+        price: product.price,
+        qty,
+      });
+    }
+
+    const itemsPrice = roundMoney(
+      items.reduce((sum, item) => sum + item.price * item.qty, 0),
+    );
+    const shippingPrice = 0; // Free shipping
+
     const order = new Order({
-      orderItems: orderItems.map((item) => ({
-        ...item,
-        product: item._id,
-      })),
+      orderItems: items,
       user: req.user._id,
       shippingAddress,
       paymentMethod,
       itemsPrice,
       shippingPrice,
-      totalPrice,
+      totalPrice: roundMoney(itemsPrice + shippingPrice),
     });
 
-    const createdOrder = await order.save();
+    // 3. Reject incomplete orders before touching any stock
+    await order.validate();
 
-    // 4. Decrement the stock count for each purchased product
-    for (const item of orderItems) {
-      await Product.findByIdAndUpdate(item._id, {
-        $inc: { stock: -item.qty },
-      });
+    // 4. Reserve stock. The stock condition makes each update atomic, so two
+    //    simultaneous orders cannot both take the last unit.
+    for (const item of items) {
+      const updated = await Product.findOneAndUpdate(
+        { _id: item.product, stock: { $gte: item.qty } },
+        { $inc: { stock: -item.qty } },
+      );
+      if (!updated) {
+        await releaseStock(reserved.splice(0));
+        return res
+          .status(400)
+          .json({ message: `Insufficient stock for "${item.name}".` });
+      }
+      reserved.push(item);
     }
+
+    const createdOrder = await order.save();
+    reserved.length = 0; // The order now owns this stock
 
     res.status(201).json(createdOrder);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    try {
+      await releaseStock(reserved);
+    } catch (releaseError) {
+      console.error(`Failed to restore stock: ${releaseError.message}`);
+    }
+    const status = error.name === "ValidationError" ? 400 : 500;
+    res.status(status).json({ message: error.message });
   }
 };
 
@@ -71,7 +121,12 @@ export const getMyOrders = async (req, res) => {
     const orders = await Order.find({ user: req.user._id }).sort({
       createdAt: -1,
     });
-    res.json(orders);
+    res.json(
+      orders.map((order) => ({
+        ...order.toObject(),
+        itemCount: order.orderItems.reduce((sum, item) => sum + item.qty, 0),
+      })),
+    );
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
@@ -91,9 +146,10 @@ export const getOrderById = async (req, res) => {
       return res.status(404).json({ message: "Order not found" });
     }
 
-    // Ensure only the owner or an admin can view this specific order
+    // Ensure only the owner or an admin can view this specific order.
+    // There is no owner left if the customer's account was deleted.
     if (
-      order.user._id.toString() !== req.user._id.toString() &&
+      String(order.user?._id) !== String(req.user._id) &&
       req.user.role !== "admin"
     ) {
       return res
@@ -107,36 +163,138 @@ export const getOrderById = async (req, res) => {
   }
 };
 
-// @desc    Get all orders (Admin only)
-// @route   GET /api/orders
+// @desc    Search and filter all orders, newest first, one page at a time
+// @route   GET /api/orders?search=&status=&from=&to=&timeZone=&page=
 // @access  Private/Admin
 export const getAllOrders = async (req, res) => {
   try {
-    const orders = await Order.find({})
-      .populate("user", "id name email")
-      .sort({ createdAt: -1 });
-    res.json(orders);
+    const search = readText(req.query.search);
+    const status = readText(req.query.status);
+    const timeZone = readTimeZone(req.query.timeZone);
+
+    // Days are compared as text such as "2026-12-31", in the admin's time zone.
+    // Both days are included.
+    const day = {
+      $dateToString: {
+        date: "$createdAt",
+        format: "%Y-%m-%d",
+        timezone: timeZone,
+      },
+    };
+    const days = [
+      ["$gte", readText(req.query.from)],
+      ["$lte", readText(req.query.to)],
+    ]
+      .filter(([, date]) => /^\d{4}-\d{2}-\d{2}$/.test(date))
+      .map(([compare, date]) => ({ [compare]: [day, date] }));
+
+    const pipeline = [
+      withStatus,
+      ...(status ? [{ $match: { status } }] : []),
+      ...(days.length ? [{ $match: { $expr: { $and: days } } }] : []),
+      {
+        $lookup: {
+          from: User.collection.name,
+          localField: "user",
+          foreignField: "_id",
+          pipeline: [{ $project: { name: 1, email: 1 } }],
+          as: "user",
+        },
+      },
+      { $addFields: { user: { $first: "$user" } } },
+    ];
+    if (search) {
+      pipeline.push(
+        {
+          $addFields: {
+            // The short number shown on the site: # and the last 8 characters
+            number: {
+              $concat: ["#", { $substrCP: [{ $toString: "$_id" }, 16, 8] }],
+            },
+          },
+        },
+        {
+          $match: {
+            $or: ["number", "user.name", "user.email"].map((field) => ({
+              [field]: contains(search),
+            })),
+          },
+        },
+        { $unset: "number" },
+      );
+    }
+
+    res.json(
+      await paginate(Order, pipeline, {
+        query: req.query,
+        sort: { createdAt: -1 },
+      }),
+    );
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
 };
 
-// @desc    Update order to delivered (Admin only)
-// @route   PUT /api/orders/:id/deliver
-// @access  Private/Admin
-export const updateOrderToDelivered = async (req, res) => {
-  try {
-    const order = await Order.findById(req.params.id);
+// Each step an order can move to, where it must come from, and what to record.
+// null matches orders placed before statuses existed.
+const STEPS = {
+  shipped: {
+    from: ["processing", null],
+    changes: () => ({ shippedAt: new Date() }),
+  },
+  delivered: {
+    from: ["shipped"],
+    changes: () => ({ isDelivered: true, deliveredAt: new Date() }),
+  },
+  cancelled: {
+    from: ["processing", null], // Once shipped, the goods have left the shop
+    changes: () => ({ cancelledAt: new Date() }),
+  },
+};
 
-    if (!order) {
+// @desc    Move an order to its next step, or cancel it
+// @route   PUT /api/orders/:id/status
+// @access  Private/Admin
+export const updateOrderStatus = async (req, res) => {
+  try {
+    const status = req.body?.status;
+    if (typeof status !== "string" || !Object.hasOwn(STEPS, status)) {
+      return res.status(400).json({ message: "Unknown order status" });
+    }
+    if (!mongoose.isValidObjectId(req.params.id)) {
       return res.status(404).json({ message: "Order not found" });
     }
 
-    order.isDelivered = true;
-    order.deliveredAt = Date.now();
+    // Checking and changing the status in one step means two admins can't
+    // both cancel an order and put its stock back twice.
+    const { from, changes } = STEPS[status];
+    const order = await Order.findOneAndUpdate(
+      { _id: req.params.id, status: { $in: from }, isDelivered: { $ne: true } },
+      { $set: { status, ...changes() } },
+      { returnDocument: "after" },
+    );
 
-    const updatedOrder = await order.save();
-    res.json(updatedOrder);
+    if (!order) {
+      const current = await Order.findById(req.params.id);
+      return current
+        ? res.status(409).json({
+            message: `This order is ${current.status}, so it can't be marked as ${status}. Refresh the page to see its latest status.`,
+          })
+        : res.status(404).json({ message: "Order not found" });
+    }
+
+    if (status === "cancelled") {
+      try {
+        await releaseStock(order.orderItems);
+      } catch (error) {
+        console.error(`Failed to restore stock: ${error.message}`);
+        return res.status(500).json({
+          message:
+            "The order is cancelled, but its stock couldn't all be put back. Check the stock of its products.",
+        });
+      }
+    }
+    res.json(order);
   } catch (error) {
     res.status(500).json({ message: error.message });
   }

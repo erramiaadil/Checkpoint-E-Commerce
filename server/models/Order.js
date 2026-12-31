@@ -54,6 +54,20 @@ const orderSchema = new mongoose.Schema(
     paidAt: {
       type: Date,
     },
+    status: {
+      type: String,
+      enum: ["processing", "shipped", "delivered", "cancelled"],
+      // Orders placed before statuses existed only have isDelivered
+      default() {
+        return this.isDelivered ? "delivered" : "processing";
+      },
+    },
+    shippedAt: {
+      type: Date,
+    },
+    cancelledAt: {
+      type: Date,
+    },
     isDelivered: {
       type: Boolean,
       required: true,

@@ -1,25 +1,14 @@
-import React from "react";
-import { Navigate, Outlet } from "react-router-dom";
+import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { Box, CircularProgress } from "@mui/material";
+import Loader from "./Loader";
 
 export default function ProtectedRoute({ adminOnly = false }) {
   const { user, loading } = useAuth();
+  const { pathname } = useLocation();
 
-  if (loading) {
-    return (
-      <Box
-        display="flex"
-        justifyContent="center"
-        alignItems="center"
-        minHeight="50vh"
-      >
-        <CircularProgress />
-      </Box>
-    );
-  }
-
-  if (!user) return <Navigate to="/login" replace />;
+  if (loading) return <Loader />;
+  // Remember the page so sign-in can bring the visitor back to it
+  if (!user) return <Navigate to="/login" replace state={{ from: pathname }} />;
   if (adminOnly && user.role !== "admin") return <Navigate to="/" replace />;
 
   return <Outlet />;

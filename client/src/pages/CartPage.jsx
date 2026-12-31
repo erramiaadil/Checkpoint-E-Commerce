@@ -1,147 +1,89 @@
-import DeleteOutlinedIcon from "@mui/icons-material/DeleteOutlined";
-import {
-  Box,
-  Button,
-  Card,
-  Container,
-  Divider,
-  IconButton,
-  Stack,
-  TextField,
-  Typography,
-} from "@mui/material";
-import { Link, useNavigate } from "react-router-dom";
+import { Box, Button, Container, Typography } from "@mui/material";
+import { useEffect } from "react";
+import { Link } from "react-router-dom";
+import CartLine from "../components/CartLine";
+import EmptyState from "../components/EmptyState";
+import OrderTotals from "../components/OrderTotals";
 import { useCart } from "../context/CartContext";
+import usePageTitle from "../hooks/usePageTitle";
+import { plural } from "../utils/format";
 
 export default function CartPage() {
-  const { cart, removeFromCart, updateQty, totalPrice } = useCart();
-  const navigate = useNavigate();
+  const { cart, totalItems, totalPrice, refreshPrices } = useCart();
+  usePageTitle("Cart");
+
+  useEffect(() => {
+    refreshPrices();
+  }, [refreshPrices]);
 
   if (cart.length === 0) {
     return (
-      <Container sx={{ py: 8, textAlign: "center" }}>
-        <Typography variant="h5" fontWeight={600} gutterBottom>
-          Your shopping cart is empty.
-        </Typography>
-        <Button variant="contained" component={Link} to="/" sx={{ mt: 2 }}>
-          Discover Products
-        </Button>
-      </Container>
+      <EmptyState
+        title="Your cart is empty"
+        text="Items you add will stay here until you're ready to check out."
+        actionLabel="Browse products"
+        actionTo="/?category=All"
+      />
     );
   }
 
   return (
-    <Container sx={{ py: 4 }}>
-      <Typography variant="h4" fontWeight={700} sx={{ mb: 3 }}>
-        Shopping Cart
+    <Container maxWidth="lg" sx={{ pt: { xs: 3, md: 5 } }}>
+      <Typography variant="h2" component="h1">
+        Your cart
       </Typography>
+      <Typography sx={{ mt: 0.5, color: "text.secondary" }}>
+        {plural(totalItems, "item")}
+      </Typography>
+
       <Box
         sx={{
+          mt: 2,
           display: "grid",
-          gridTemplateColumns: {
-            xs: "minmax(0, 1fr)",
-            md: "minmax(0, 2fr) minmax(260px, 1fr)",
-          },
-          gap: { xs: 2, md: 4 },
+          gridTemplateColumns: { md: "minmax(0, 1fr) 360px" },
+          gap: { xs: 3, md: 7 },
           alignItems: "start",
         }}
       >
-        <Box sx={{ minWidth: 0 }}>
-          <Stack spacing={2}>
-            {cart.map((item) => (
-              <Card
-                key={item._id}
-                sx={{
-                  p: { xs: 1.5, sm: 2 },
-                  display: "flex",
-                  alignItems: "center",
-                  gap: { xs: 1, sm: 2 },
-                  minWidth: 0,
-                }}
-              >
-                <Box
-                  component="img"
-                  src={item.image}
-                  alt={item.name}
-                  sx={{
-                    width: { xs: 64, sm: 80 },
-                    height: { xs: 64, sm: 80 },
-                    borderRadius: 1,
-                    objectFit: "cover",
-                    flexShrink: 0,
-                  }}
-                />
-                <Box sx={{ flexGrow: 1, minWidth: 0 }}>
-                  <Typography variant="subtitle1" fontWeight={600} noWrap>
-                    {item.name}
-                  </Typography>
-                  <Typography
-                    variant="body2"
-                    color="primary.main"
-                    fontWeight={700}
-                  >
-                    ${item.price.toFixed(2)}
-                  </Typography>
-                </Box>
-                <TextField
-                  type="number"
-                  size="small"
-                  inputProps={{ min: 1, max: 99 }}
-                  value={item.qty}
-                  onChange={(e) =>
-                    updateQty(
-                      item._id,
-                      Math.max(1, parseInt(e.target.value) || 1),
-                    )
-                  }
-                  sx={{ width: 70, flexShrink: 0 }}
-                />
-                <IconButton
-                  color="error"
-                  sx={{ flexShrink: 0 }}
-                  onClick={() => removeFromCart(item._id)}
-                >
-                  <DeleteOutlinedIcon />
-                </IconButton>
-              </Card>
-            ))}
-          </Stack>
+        <Box component="ul" sx={{ m: 0, p: 0 }}>
+          {cart.map((item) => (
+            <CartLine key={item._id} item={item} />
+          ))}
         </Box>
 
-        <Box sx={{ minWidth: 0 }}>
-          <Card sx={{ p: 3 }}>
-            <Typography variant="h6" fontWeight={700} gutterBottom>
-              Order Summary
-            </Typography>
-            <Divider sx={{ my: 1.5 }} />
-            <Box sx={{ display: "flex", justifyContent: "space-between", mb: 1 }}>
-              <Typography color="text.secondary">Subtotal</Typography>
-              <Typography fontWeight={600}>${totalPrice.toFixed(2)}</Typography>
-            </Box>
-            <Box sx={{ display: "flex", justifyContent: "space-between", mb: 2 }}>
-              <Typography color="text.secondary">Shipping</Typography>
-              <Typography fontWeight={600} color="success.main">
-                Free
-              </Typography>
-            </Box>
-            <Divider sx={{ my: 1.5 }} />
-            <Box sx={{ display: "flex", justifyContent: "space-between", mb: 3 }}>
-              <Typography variant="h6" fontWeight={700}>
-                Total
-              </Typography>
-              <Typography variant="h6" color="primary.main" fontWeight={700}>
-                ${totalPrice.toFixed(2)}
-              </Typography>
-            </Box>
-            <Button
-              variant="contained"
-              size="large"
-              fullWidth
-              onClick={() => navigate("/checkout")}
-            >
-              Proceed to Checkout
-            </Button>
-          </Card>
+        <Box
+          component="section"
+          aria-label="Order summary"
+          sx={{
+            position: { md: "sticky" },
+            top: 150,
+            p: 3,
+            bgcolor: "surface.main",
+            borderRadius: 2,
+          }}
+        >
+          <Typography variant="h3" component="h2" sx={{ mb: 2 }}>
+            Order summary
+          </Typography>
+          <OrderTotals subtotal={totalPrice} total={totalPrice} />
+          <Button
+            component={Link}
+            to="/checkout"
+            variant="contained"
+            size="large"
+            fullWidth
+            sx={{ mt: 3 }}
+          >
+            Checkout
+          </Button>
+          <Button
+            component={Link}
+            to="/?category=All"
+            fullWidth
+            sx={{ mt: 1 }}
+          >
+            Continue shopping
+          </Button>
         </Box>
       </Box>
     </Container>

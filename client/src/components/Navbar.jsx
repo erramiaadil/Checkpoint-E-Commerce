@@ -1,252 +1,266 @@
-import DashboardIcon from "@mui/icons-material/Dashboard";
-import LogoutIcon from "@mui/icons-material/Logout";
+import CloseIcon from "@mui/icons-material/Close";
 import MenuIcon from "@mui/icons-material/Menu";
-import PersonIcon from "@mui/icons-material/Person";
-import SearchIcon from "@mui/icons-material/Search";
-import ShoppingCartIcon from "@mui/icons-material/ShoppingCart";
-import StorefrontIcon from "@mui/icons-material/Storefront";
+import PersonOutlinedIcon from "@mui/icons-material/PersonOutlined";
+import ShoppingBagOutlinedIcon from "@mui/icons-material/ShoppingBagOutlined";
 import {
-  AppBar,
   Badge,
   Box,
   Button,
+  Container,
   Divider,
   Drawer,
   IconButton,
-  InputBase,
   List,
-  ListItem,
   ListItemButton,
-  ListItemIcon,
   ListItemText,
-  Toolbar,
+  Menu,
+  MenuItem,
   Typography,
 } from "@mui/material";
-import { alpha, styled } from "@mui/material/styles";
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import {
+  Link,
+  useLocation,
+  useNavigate,
+  useSearchParams,
+} from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useCart } from "../context/CartContext";
+import { useCatalog } from "../context/CatalogContext";
+import Logo from "./Logo";
+import SearchForm from "./SearchForm";
+import ThemeToggle from "./ThemeToggle";
 
-const SearchContainer = styled("div")(({ theme }) => ({
-  position: "relative",
-  borderRadius: theme.shape.borderRadius,
-  backgroundColor: alpha(theme.palette.common.white, 0.15),
-  "&:hover": { backgroundColor: alpha(theme.palette.common.white, 0.25) },
-  width: "100%",
-}));
-
-const SearchIconWrapper = styled("div")(({ theme }) => ({
-  padding: theme.spacing(0, 2),
-  height: "100%",
-  position: "absolute",
-  pointerEvents: "none",
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-}));
-
-const StyledInputBase = styled(InputBase)(({ theme }) => ({
-  color: "inherit",
-  width: "100%",
-  "& .MuiInputBase-input": {
-    padding: theme.spacing(1, 1, 1, 0),
-    paddingLeft: `calc(1em + ${theme.spacing(4)})`,
-  },
-}));
+const categoryPath = (category) => `/?category=${encodeURIComponent(category)}`;
 
 export default function Navbar() {
-  const [searchTerm, setSearchTerm] = useState("");
   const [mobileOpen, setMobileOpen] = useState(false);
-  const { totalItems } = useCart();
+  const [accountAnchor, setAccountAnchor] = useState(null);
+  const { totalItems, setDrawerOpen } = useCart();
   const { user, logout } = useAuth();
+  const { categories } = useCatalog();
+  const [searchParams] = useSearchParams();
+  const { pathname } = useLocation();
   const navigate = useNavigate();
 
-  const handleSearchSubmit = (e) => {
-    e.preventDefault();
-    if (searchTerm.trim()) {
-      navigate(`/?keyword=${encodeURIComponent(searchTerm.trim())}`);
-    } else {
-      navigate("/");
-    }
+  const keyword = searchParams.get("keyword") || "";
+  const activeCategory = searchParams.get("category");
+
+  const handleSearch = (term) => {
+    // Keep the filters when already in the shop, but go back to page one
+    const next = new URLSearchParams(pathname === "/" ? searchParams : "");
+    next.delete("page");
+    if (!next.has("category")) next.set("category", "All");
+    if (term) next.set("keyword", term);
+    else next.delete("keyword");
+    // Back leaves the search, instead of stepping through what was typed
+    navigate(`/?${next}`, { replace: Boolean(keyword) });
+  };
+
+  // The product list updates while typing, so it needs no suggestions
+  const showingList = pathname === "/" && Boolean(keyword || activeCategory);
+  const searchForm = (
+    <SearchForm
+      keyword={keyword}
+      suggest={!showingList}
+      onSearch={handleSearch}
+    />
+  );
+
+  const shopLinks = [
+    { label: "All products", value: "All" },
+    ...categories.map((category) => ({ label: category, value: category })),
+  ];
+
+  const accountLinks = user
+    ? [
+        { label: "My account", to: "/profile" },
+        ...(user.role === "admin"
+          ? [{ label: "Admin dashboard", to: "/admin" }]
+          : []),
+      ]
+    : [
+        { label: "Sign in", to: "/login" },
+        { label: "Create account", to: "/register" },
+      ];
+
+  const closeAccount = () => setAccountAnchor(null);
+  const handleLogout = () => {
+    logout();
+    // A full load clears everything held in memory for the previous user
+    window.location.assign("/");
   };
 
   return (
     <>
-      <AppBar position="sticky" elevation={1}>
-        <Toolbar
-          sx={{ justifyContent: "space-between", px: { xs: 1.5, sm: 3 } }}
-        >
+      <Box sx={{ bgcolor: "primary.main", color: "primary.contrastText", py: 0.75 }}>
+        <Typography variant="body2" sx={{ textAlign: "center", fontWeight: 600 }}>
+          Free shipping on every order
+        </Typography>
+      </Box>
+
+      <Box
+        component="header"
+        sx={{
+          position: "sticky",
+          top: 0,
+          zIndex: "appBar",
+          bgcolor: "background.default",
+          borderBottom: 1,
+          borderColor: "divider",
+        }}
+      >
+        <Container maxWidth="xl">
           <Box
-            sx={{ display: "flex", alignItems: "center", flexWrap: "nowrap" }}
+            sx={{
+              display: "flex",
+              alignItems: "center",
+              gap: { xs: 1, md: 4 },
+              height: { xs: 60, md: 76 },
+            }}
           >
             <IconButton
-              color="inherit"
               edge="start"
+              aria-label="Open menu"
               onClick={() => setMobileOpen(true)}
-              sx={{ mr: 1, display: { md: "none" } }}
+              sx={{ display: { md: "none" }, color: "text.primary" }}
             >
               <MenuIcon />
             </IconButton>
-            <StorefrontIcon sx={{ mr: 1, flexShrink: 0 }} />
-            <Typography
-              variant="h6"
-              component={Link}
-              to="/"
+
+            <Logo component={Link} to="/" />
+
+            <Box
               sx={{
-                fontWeight: 700,
-                color: "inherit",
-                textDecoration: "none",
-                whiteSpace: "nowrap",
-                flexShrink: 0,
+                display: { xs: "none", md: "block" },
+                flexGrow: 1,
+                maxWidth: 560,
+                mx: "auto",
               }}
             >
-              MERN SHOP
-            </Typography>
+              {searchForm}
+            </Box>
+
+            <Box
+              sx={{
+                display: "flex",
+                alignItems: "center",
+                ml: { xs: "auto", md: 0 },
+              }}
+            >
+              <Button
+                startIcon={<PersonOutlinedIcon />}
+                aria-haspopup={user ? "menu" : undefined}
+                onClick={(e) =>
+                  user ? setAccountAnchor(e.currentTarget) : navigate("/login")
+                }
+                sx={{ display: { xs: "none", md: "inline-flex" }, px: 1.5 }}
+              >
+                {user ? "Account" : "Sign in"}
+              </Button>
+              <ThemeToggle />
+              <IconButton
+                aria-label={`Open cart, ${totalItems} items`}
+                onClick={() => setDrawerOpen(true)}
+                sx={{ color: "text.primary" }}
+              >
+                <Badge badgeContent={totalItems} color="secondary">
+                  <ShoppingBagOutlinedIcon />
+                </Badge>
+              </IconButton>
+            </Box>
           </Box>
+
+          <Box sx={{ display: { md: "none" }, pb: 1.5 }}>{searchForm}</Box>
 
           <Box
-            component="form"
-            onSubmit={handleSearchSubmit}
-            sx={{ display: { xs: "none", md: "block" }, width: "380px", mx: 2 }}
+            component="nav"
+            aria-label="Categories"
+            sx={{ display: { xs: "none", md: "flex" }, gap: 4 }}
           >
-            <SearchContainer>
-              <SearchIconWrapper>
-                <SearchIcon />
-              </SearchIconWrapper>
-              <StyledInputBase
-                placeholder="Search products..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-              />
-            </SearchContainer>
-          </Box>
-
-          <Box display="flex" alignItems="center" gap={{ xs: 0.5, sm: 1.5 }}>
-            {user?.role === "admin" && (
-              <Button
-                color="inherit"
+            {shopLinks.map(({ label, value }) => (
+              <Box
+                key={value}
                 component={Link}
-                to="/admin"
-                sx={{ display: { xs: "none", md: "inline-flex" } }}
+                to={categoryPath(value)}
+                aria-current={activeCategory === value ? "page" : undefined}
+                sx={{
+                  pb: 1.5,
+                  color: "text.primary",
+                  fontWeight: 500,
+                  textDecoration: "none",
+                  borderBottom: 2,
+                  borderColor:
+                    activeCategory === value ? "primary.main" : "transparent",
+                  "&:hover": { borderColor: "primary.main" },
+                }}
               >
-                Dashboard
-              </Button>
-            )}
-
-            {user ? (
-              <>
-                <Button
-                  color="inherit"
-                  component={Link}
-                  to="/profile"
-                  sx={{ display: { xs: "none", md: "inline-flex" } }}
-                >
-                  Profile
-                </Button>
-                <IconButton
-                  color="inherit"
-                  onClick={logout}
-                  sx={{ display: { xs: "none", md: "inline-flex" } }}
-                >
-                  <LogoutIcon />
-                </IconButton>
-              </>
-            ) : (
-              <Button
-                color="inherit"
-                component={Link}
-                to="/login"
-                sx={{ display: { xs: "none", md: "inline-flex" } }}
-              >
-                Login
-              </Button>
-            )}
-
-            <IconButton color="inherit" component={Link} to="/cart">
-              <Badge badgeContent={totalItems} color="secondary">
-                <ShoppingCartIcon />
-              </Badge>
-            </IconButton>
+                {label}
+              </Box>
+            ))}
           </Box>
-        </Toolbar>
+        </Container>
+      </Box>
 
-        <Box
-          component="form"
-          onSubmit={handleSearchSubmit}
-          sx={{ display: { xs: "block", md: "none" }, px: 2, pb: 1.5 }}
-        >
-          <SearchContainer>
-            <SearchIconWrapper>
-              <SearchIcon />
-            </SearchIconWrapper>
-            <StyledInputBase
-              placeholder="Search products..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
-          </SearchContainer>
-        </Box>
-      </AppBar>
-
-      <Drawer
-        anchor="left"
-        open={mobileOpen}
-        onClose={() => setMobileOpen(false)}
+      <Menu
+        anchorEl={accountAnchor}
+        open={Boolean(accountAnchor)}
+        onClose={closeAccount}
       >
+        {accountLinks.map(({ label, to }) => (
+          <MenuItem key={to} component={Link} to={to} onClick={closeAccount}>
+            {label}
+          </MenuItem>
+        ))}
+        <MenuItem onClick={handleLogout}>Sign out</MenuItem>
+      </Menu>
+
+      <Drawer open={mobileOpen} onClose={() => setMobileOpen(false)}>
         <Box
-          sx={{ width: 260, pt: 2 }}
-          role="presentation"
+          sx={{ width: 290 }}
           onClick={() => setMobileOpen(false)}
         >
-          <Box px={2.5} pb={1.5} display="flex" alignItems="center" gap={1}>
-            <StorefrontIcon color="primary" />
-            <Typography variant="h6" fontWeight={700}>
-              MERN SHOP
+          <Box
+            sx={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              pl: 2,
+              pr: 1,
+              height: 60,
+            }}
+          >
+            <Typography sx={{ fontWeight: 700 }}>
+              {user ? `Hi, ${user.name}` : "Menu"}
             </Typography>
+            <IconButton aria-label="Close menu">
+              <CloseIcon />
+            </IconButton>
           </Box>
           <Divider />
-          <List>
-            <ListItem disablePadding>
-              <ListItemButton component={Link} to="/">
-                <ListItemText primary="Home" />
+          <List component="nav" aria-label="Shop">
+            {shopLinks.map(({ label, value }) => (
+              <ListItemButton
+                key={value}
+                component={Link}
+                to={categoryPath(value)}
+                selected={activeCategory === value}
+              >
+                <ListItemText primary={label} />
               </ListItemButton>
-            </ListItem>
-            {user?.role === "admin" && (
-              <ListItem disablePadding>
-                <ListItemButton component={Link} to="/admin">
-                  <ListItemIcon>
-                    <DashboardIcon />
-                  </ListItemIcon>
-                  <ListItemText primary="Admin Dashboard" />
-                </ListItemButton>
-              </ListItem>
-            )}
-            {user ? (
-              <>
-                <ListItem disablePadding>
-                  <ListItemButton component={Link} to="/profile">
-                    <ListItemIcon>
-                      <PersonIcon />
-                    </ListItemIcon>
-                    <ListItemText primary="Profile" />
-                  </ListItemButton>
-                </ListItem>
-                <ListItem disablePadding>
-                  <ListItemButton onClick={logout}>
-                    <ListItemIcon>
-                      <LogoutIcon />
-                    </ListItemIcon>
-                    <ListItemText primary="Logout" />
-                  </ListItemButton>
-                </ListItem>
-              </>
-            ) : (
-              <ListItem disablePadding>
-                <ListItemButton component={Link} to="/login">
-                  <ListItemText primary="Login" />
-                </ListItemButton>
-              </ListItem>
+            ))}
+          </List>
+          <Divider />
+          <List component="nav" aria-label="Account">
+            {accountLinks.map(({ label, to }) => (
+              <ListItemButton key={to} component={Link} to={to}>
+                <ListItemText primary={label} />
+              </ListItemButton>
+            ))}
+            {user && (
+              <ListItemButton onClick={handleLogout}>
+                <ListItemText primary="Sign out" />
+              </ListItemButton>
             )}
           </List>
         </Box>

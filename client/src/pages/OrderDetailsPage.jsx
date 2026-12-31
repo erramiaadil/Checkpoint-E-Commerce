@@ -1,351 +1,208 @@
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
-import CheckCircleOutlinedIcon from "@mui/icons-material/CheckCircleOutlined";
-import {
-  Alert,
-  Box,
-  Button,
-  Card,
-  Chip,
-  CircularProgress,
-  Container,
-  Divider,
-  Stack,
-  Typography,
-} from "@mui/material";
+import { Alert, Box, Button, Container, Typography } from "@mui/material";
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useParams } from "react-router-dom";
 import axiosClient from "../api/axiosClient";
+import EmptyState from "../components/EmptyState";
+import Loader from "../components/Loader";
+import OrderActions from "../components/OrderActions";
+import OrderProgress from "../components/OrderProgress";
+import OrderStatus from "../components/OrderStatus";
+import OrderTotals from "../components/OrderTotals";
+import ProductThumb from "../components/ProductThumb";
 import { useAuth } from "../context/AuthContext";
+import usePageTitle from "../hooks/usePageTitle";
+import {
+  formatDate,
+  formatPrice,
+  getErrorMessage,
+  shortId,
+} from "../utils/format";
+
+const PAYMENT_LABELS = { Stripe: "Credit or debit card", PayPal: "PayPal" };
+
+const Detail = ({ title, children }) => (
+  <Box sx={{ overflowWrap: "anywhere" }}>
+    <Typography component="h2" sx={{ mb: 0.5, fontWeight: 700 }}>
+      {title}
+    </Typography>
+    {children}
+  </Box>
+);
 
 export default function OrderDetailsPage() {
   const { id } = useParams();
-  const navigate = useNavigate();
   const { user } = useAuth();
-
+  const { state } = useLocation();
   const [order, setOrder] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [delivering, setDelivering] = useState(false);
   const [error, setError] = useState("");
+  const [actionError, setActionError] = useState("");
 
-  const isAdmin = user?.role === "admin";
-
-  const fetchOrder = async () => {
-    try {
-      setLoading(true);
-      setError("");
-      const { data } = await axiosClient.get(`/orders/${id}`);
-      setOrder(data);
-    } catch (err) {
-      setError(err.response?.data?.message || "Failed to load order details");
-    } finally {
-      setLoading(false);
-    }
-  };
+  const isAdmin = user.role === "admin";
+  const backTo = isAdmin ? "/admin" : "/profile";
+  usePageTitle(order ? `Order ${shortId(order._id)}` : "Order");
 
   useEffect(() => {
-    fetchOrder();
+    axiosClient
+      .get(`/orders/${id}`)
+      .then(({ data }) => setOrder(data))
+      .catch((err) =>
+        setError(getErrorMessage(err, "We couldn't load this order.")),
+      );
   }, [id]);
 
-  const handleDeliverOrder = async () => {
-    try {
-      setDelivering(true);
-      const { data } = await axiosClient.put(`/orders/${order._id}/deliver`);
-      setOrder(data);
-    } catch (err) {
-      alert(err.response?.data?.message || "Failed to update delivery status");
-    } finally {
-      setDelivering(false);
-    }
-  };
-
-  if (loading) {
+  if (error) {
     return (
-      <Box sx={{ display: "flex", justifyContent: "center", py: 8 }}>
-        <CircularProgress />
-      </Box>
+      <EmptyState
+        title="We can't show this order"
+        text={error}
+        actionLabel={isAdmin ? "Back to dashboard" : "Back to my orders"}
+        actionTo={backTo}
+      />
     );
   }
+  if (!order) return <Loader />;
 
-  if (error || !order) {
-    return (
-      <Container sx={{ py: 6 }}>
-        <Alert severity="error" sx={{ mb: 2 }}>
-          {error || "Order not found"}
-        </Alert>
-        <Button
-          startIcon={<ArrowBackIcon />}
-          onClick={() => navigate(isAdmin ? "/admin" : "/profile")}
-        >
-          {isAdmin ? "Back to Dashboard" : "Back to Orders"}
-        </Button>
-      </Container>
-    );
-  }
+  const { address, city, postalCode, country } = order.shippingAddress;
 
   return (
-    <Container sx={{ py: { xs: 2.5, sm: 4 } }}>
-      <Button
-        startIcon={<ArrowBackIcon />}
-        onClick={() => navigate(isAdmin ? "/admin" : "/profile")}
-        sx={{ mb: 3 }}
-      >
-        {isAdmin ? "Back to Admin Dashboard" : "Back to My Orders"}
+    <Container maxWidth="lg" sx={{ pt: { xs: 2, md: 4 } }}>
+      <Button component={Link} to={backTo} startIcon={<ArrowBackIcon />}>
+        {isAdmin ? "Dashboard" : "My orders"}
       </Button>
 
-      {/* Header */}
+      {state?.placed && (
+        <Alert severity="success" sx={{ mt: 2 }}>
+          Thank you, {user.name}. Your order has been placed.
+        </Alert>
+      )}
+      {actionError && (
+        <Alert severity="error" sx={{ mt: 2 }}>
+          {actionError}
+        </Alert>
+      )}
+
       <Box
         sx={{
-          mb: 3,
+          mt: 2,
           display: "flex",
-          justifyContent: "space-between",
-          alignItems: "flex-start",
           flexWrap: "wrap",
+          alignItems: "center",
+          justifyContent: "space-between",
           gap: 2,
         }}
       >
-        <Box sx={{ minWidth: 0 }}>
-          <Typography variant="h4" fontWeight={700} gutterBottom>
-            Order #{order._id.slice(-8).toUpperCase()}
-          </Typography>
-          <Typography variant="body2" color="text.secondary">
-            Placed on {new Date(order.createdAt).toLocaleDateString()} at{" "}
-            {new Date(order.createdAt).toLocaleTimeString([], {
-              hour: "2-digit",
-              minute: "2-digit",
-            })}
+        <Box>
+          <Box
+            sx={{
+              display: "flex",
+              flexWrap: "wrap",
+              alignItems: "center",
+              gap: 1.5,
+            }}
+          >
+            <Typography variant="h2" component="h1">
+              Order {shortId(order._id)}
+            </Typography>
+            <OrderStatus status={order.status} />
+          </Box>
+          <Typography sx={{ mt: 0.5, color: "text.secondary" }}>
+            Placed {formatDate(order.createdAt)}
           </Typography>
         </Box>
-
         {isAdmin && (
-          <Chip
-            label="Admin Viewing Mode"
-            color="secondary"
-            sx={{ fontWeight: 600 }}
+          <OrderActions
+            order={order}
+            onUpdated={setOrder}
+            onError={setActionError}
           />
         )}
       </Box>
 
+      <Box sx={{ mt: 4 }}>
+        <OrderProgress order={order} />
+      </Box>
+
       <Box
         sx={{
+          mt: 4,
           display: "grid",
-          gridTemplateColumns: {
-            xs: "minmax(0, 1fr)",
-            md: "minmax(0, 2fr) minmax(280px, 1fr)",
-          },
-          gap: 3,
+          gridTemplateColumns: { md: "minmax(0, 1fr) 360px" },
+          gap: { xs: 3, md: 7 },
           alignItems: "start",
         }}
       >
-        {/* Left column: Shipping, Payment, and Items */}
-        <Box sx={{ minWidth: 0 }}>
-          <Stack spacing={3}>
-            {/* Customer & Shipping Details */}
-            <Card sx={{ p: { xs: 2, sm: 3 }, borderRadius: 2 }}>
-              <Typography variant="h6" fontWeight={700} gutterBottom>
-                Customer & Shipping
-              </Typography>
-              <Divider sx={{ my: 1.5 }} />
-              <Typography variant="body1" sx={{ overflowWrap: "anywhere" }}>
-                <strong>Recipient Name:</strong>{" "}
-                {order.user?.name || "Customer"}
-              </Typography>
-              <Typography
-                variant="body1"
-                sx={{ mt: 0.5, overflowWrap: "anywhere" }}
-              >
-                <strong>Email:</strong> {order.user?.email || "N/A"}
-              </Typography>
-              <Typography
-                variant="body1"
-                sx={{ mt: 0.5, overflowWrap: "anywhere" }}
-              >
-                <strong>Shipping Address:</strong>{" "}
-                {order.shippingAddress.address}, {order.shippingAddress.city},{" "}
-                {order.shippingAddress.postalCode},{" "}
-                {order.shippingAddress.country}
-              </Typography>
-
-              <Box
-                sx={{
-                  mt: 2,
-                  display: "flex",
-                  gap: 1,
-                  alignItems: "center",
-                  flexWrap: "wrap",
-                }}
-              >
-                <Chip
-                  label={order.isDelivered ? "Delivered" : "Delivery Pending"}
-                  color={order.isDelivered ? "success" : "default"}
-                  size="small"
-                />
-                {order.isDelivered && order.deliveredAt && (
-                  <Typography variant="caption" color="text.secondary">
-                    Delivered on{" "}
-                    {new Date(order.deliveredAt).toLocaleDateString()}
-                  </Typography>
-                )}
-              </Box>
-            </Card>
-
-            {/* Payment Method */}
-            <Card sx={{ p: { xs: 2, sm: 3 }, borderRadius: 2 }}>
-              <Typography variant="h6" fontWeight={700} gutterBottom>
-                Payment Information
-              </Typography>
-              <Divider sx={{ my: 1.5 }} />
-              <Typography variant="body1">
-                <strong>Selected Method:</strong> {order.paymentMethod}
-              </Typography>
-              <Box sx={{ mt: 2 }}>
-                <Chip
-                  label={order.isPaid ? "Paid" : "Payment Pending"}
-                  color={order.isPaid ? "success" : "warning"}
-                  size="small"
-                />
-              </Box>
-            </Card>
-
-            {/* Purchased Items Snapshot */}
-            <Card sx={{ p: { xs: 2, sm: 3 }, borderRadius: 2 }}>
-              <Typography variant="h6" fontWeight={700} gutterBottom>
-                Purchased Items ({order.orderItems.length})
-              </Typography>
-              <Divider sx={{ my: 1.5 }} />
-              <Stack spacing={2}>
-                {order.orderItems.map((item, idx) => (
-                  <Box
-                    key={idx}
-                    sx={{
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "space-between",
-                      flexWrap: { xs: "wrap", sm: "nowrap" },
-                      gap: 2,
-                    }}
-                  >
-                    <Box
-                      sx={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 2,
-                        minWidth: 0,
-                        flex: "1 1 220px",
-                      }}
-                    >
-                      <Box
-                        component="img"
-                        src={item.image}
-                        alt={item.name}
-                        sx={{
-                          width: 55,
-                          height: 55,
-                          borderRadius: 1,
-                          objectFit: "cover",
-                          flexShrink: 0,
-                        }}
-                      />
-                      <Typography
-                        variant="body2"
-                        fontWeight={600}
-                        component={Link}
-                        to={`/product/${item.product}`}
-                        sx={{
-                          textDecoration: "none",
-                          color: "inherit",
-                          overflowWrap: "anywhere",
-                        }}
-                      >
-                        {item.name}
-                      </Typography>
-                    </Box>
-
-                    <Typography
-                      variant="body2"
-                      fontWeight={600}
-                      sx={{ ml: { xs: 8, sm: 0 }, overflowWrap: "anywhere" }}
-                    >
-                      {item.qty} × ${item.price.toFixed(2)} = $
-                      {(item.qty * item.price).toFixed(2)}
-                    </Typography>
-                  </Box>
-                ))}
-              </Stack>
-            </Card>
-          </Stack>
-        </Box>
-
-        {/* Right column: Order Summary & Admin Actions */}
-        <Box sx={{ minWidth: 0 }}>
-          <Card sx={{ p: { xs: 2, sm: 3 }, borderRadius: 2 }}>
-            <Typography variant="h6" fontWeight={700} gutterBottom>
-              Order Summary
-            </Typography>
-            <Divider sx={{ my: 1.5 }} />
-
+        <Box component="ul" sx={{ m: 0, p: 0, borderTop: 1, borderColor: "divider" }}>
+          {order.orderItems.map((item) => (
             <Box
-              sx={{ display: "flex", justifyContent: "space-between", mb: 1 }}
-            >
-              <Typography color="text.secondary" sx={{ minWidth: 0 }}>
-                Items Subtotal
-              </Typography>
-              <Typography fontWeight={600}>
-                ${order.itemsPrice.toFixed(2)}
-              </Typography>
-            </Box>
-            <Box
-              sx={{ display: "flex", justifyContent: "space-between", mb: 1 }}
-            >
-              <Typography color="text.secondary">Shipping Fee</Typography>
-              <Typography fontWeight={600} color="success.main">
-                {order.shippingPrice === 0
-                  ? "Free"
-                  : `$${order.shippingPrice.toFixed(2)}`}
-              </Typography>
-            </Box>
-
-            <Divider sx={{ my: 1.5 }} />
-
-            <Box
+              component="li"
+              key={item._id}
               sx={{
                 display: "flex",
-                justifyContent: "space-between",
-                mb: isAdmin ? 3 : 0,
+                gap: 2,
+                py: 2.5,
+                borderBottom: 1,
+                borderColor: "divider",
               }}
             >
-              <Typography variant="h6" fontWeight={700}>
-                Total
-              </Typography>
-              <Typography variant="h6" fontWeight={700} color="primary.main">
-                ${order.totalPrice.toFixed(2)}
+              <ProductThumb src={item.image} />
+              <Box sx={{ flexGrow: 1, minWidth: 0 }}>
+                <Typography
+                  component={Link}
+                  to={`/product/${item.product}`}
+                  sx={{
+                    color: "inherit",
+                    fontWeight: 600,
+                    textDecoration: "none",
+                    "&:hover": { textDecoration: "underline" },
+                  }}
+                >
+                  {item.name}
+                </Typography>
+                <Typography variant="body2" sx={{ color: "text.secondary" }}>
+                  {item.qty} × {formatPrice(item.price)}
+                </Typography>
+              </Box>
+              <Typography sx={{ fontWeight: 700 }}>
+                {formatPrice(item.qty * item.price)}
               </Typography>
             </Box>
+          ))}
+        </Box>
 
-            {/* Admin Action: Mark as Delivered button */}
-            {isAdmin && !order.isDelivered && (
-              <Button
-                variant="contained"
-                color="success"
-                fullWidth
-                size="large"
-                startIcon={<CheckCircleOutlinedIcon />}
-                disabled={delivering}
-                onClick={handleDeliverOrder}
-              >
-                {delivering ? (
-                  <CircularProgress size={24} color="inherit" />
-                ) : (
-                  "Mark as Delivered"
-                )}
-              </Button>
-            )}
-
-            {isAdmin && order.isDelivered && (
-              <Alert severity="success" sx={{ mt: 1 }}>
-                This order has been fulfilled.
-              </Alert>
-            )}
-          </Card>
+        <Box
+          sx={{
+            p: 3,
+            display: "grid",
+            gap: 3,
+            bgcolor: "surface.main",
+            borderRadius: 2,
+          }}
+        >
+          <OrderTotals
+            subtotal={order.itemsPrice}
+            shipping={order.shippingPrice}
+            total={order.totalPrice}
+          />
+          <Detail title="Ship to">
+            <Typography>{order.user?.name || "Deleted customer"}</Typography>
+            <Typography>{address}</Typography>
+            <Typography>
+              {city}, {postalCode}
+            </Typography>
+            <Typography>{country}</Typography>
+          </Detail>
+          <Detail title="Contact">
+            <Typography>{order.user?.email}</Typography>
+          </Detail>
+          <Detail title="Payment">
+            <Typography>
+              {PAYMENT_LABELS[order.paymentMethod] || order.paymentMethod}
+            </Typography>
+            <Typography variant="body2" sx={{ color: "text.secondary" }}>
+              {order.isPaid ? "Paid" : "Simulated, no charge made"}
+            </Typography>
+          </Detail>
         </Box>
       </Box>
     </Container>

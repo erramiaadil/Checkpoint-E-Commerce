@@ -3,178 +3,174 @@ import {
   Box,
   Button,
   Card,
-  Chip,
-  CircularProgress,
   Container,
-  Divider,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
   Typography,
 } from "@mui/material";
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import axiosClient from "../api/axiosClient";
+import Loader from "../components/Loader";
+import OrderStatus from "../components/OrderStatus";
+import ProductThumb from "../components/ProductThumb";
 import { useAuth } from "../context/AuthContext";
+import usePageTitle from "../hooks/usePageTitle";
+import {
+  formatDate,
+  formatPrice,
+  getErrorMessage,
+  plural,
+  shortId,
+} from "../utils/format";
+
+const MAX_THUMBS = 4;
+
+function OrderCard({ order }) {
+  const hidden = order.orderItems.length - MAX_THUMBS;
+
+  return (
+    <Card component="li" sx={{ listStyle: "none" }}>
+      <Box
+        sx={{
+          px: { xs: 2, sm: 3 },
+          py: 2,
+          display: "flex",
+          flexWrap: "wrap",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: 1.5,
+          bgcolor: "surface.main",
+        }}
+      >
+        <Box>
+          <Typography sx={{ fontWeight: 700 }}>
+            Order {shortId(order._id)}
+          </Typography>
+          <Typography variant="body2" sx={{ color: "text.secondary" }}>
+            {formatDate(order.createdAt)}, {plural(order.itemCount, "item")}
+          </Typography>
+        </Box>
+        <OrderStatus status={order.status} />
+      </Box>
+      <Box
+        sx={{
+          px: { xs: 2, sm: 3 },
+          py: 2,
+          display: "flex",
+          flexWrap: "wrap",
+          alignItems: "center",
+          gap: 2,
+        }}
+      >
+        <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexGrow: 1 }}>
+          {order.orderItems.slice(0, MAX_THUMBS).map((item) => (
+            <ProductThumb
+              key={item._id}
+              src={item.image}
+              alt={item.name}
+              size={56}
+            />
+          ))}
+          {hidden > 0 && (
+            <Typography sx={{ color: "text.secondary" }}>+{hidden}</Typography>
+          )}
+        </Box>
+        <Typography sx={{ fontWeight: 700 }}>
+          {formatPrice(order.totalPrice)}
+        </Typography>
+        <Button
+          component={Link}
+          to={`/order/${order._id}`}
+          variant="outlined"
+          aria-label={`View order ${shortId(order._id)}`}
+        >
+          View order
+        </Button>
+      </Box>
+    </Card>
+  );
+}
 
 export default function ProfilePage() {
   const { user } = useAuth();
-  const navigate = useNavigate();
-
-  const [orders, setOrders] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [orders, setOrders] = useState(null);
   const [error, setError] = useState("");
+  usePageTitle("My account");
 
   useEffect(() => {
-    const fetchOrders = async () => {
-      try {
-        setLoading(true);
-        setError("");
-        // Calls GET /api/orders/myorders (token is injected automatically by axiosClient)
-        const { data } = await axiosClient.get("/orders/myorders");
-        setOrders(data);
-      } catch (err) {
-        setError(err.response?.data?.message || "Failed to load order history");
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchOrders();
+    axiosClient
+      .get("/orders/myorders")
+      .then(({ data }) => setOrders(data))
+      .catch((err) =>
+        setError(getErrorMessage(err, "We couldn't load your orders.")),
+      );
   }, []);
 
   return (
-    <Container sx={{ py: 4 }}>
+    <Container maxWidth="lg" sx={{ pt: { xs: 3, md: 5 } }}>
+      <Typography variant="h2" component="h1">
+        My account
+      </Typography>
+
       <Box
         sx={{
+          mt: 4,
           display: "grid",
-          gridTemplateColumns: {
-            xs: "minmax(0, 1fr)",
-            md: "minmax(0, 1fr) minmax(0, 2fr)",
-          },
-          gap: 3,
+          gridTemplateColumns: { md: "260px minmax(0, 1fr)" },
+          gap: { xs: 4, md: 7 },
           alignItems: "start",
         }}
       >
-        {/* User Profile Card */}
-        <Box sx={{ minWidth: 0 }}>
-          <Card sx={{ p: { xs: 2, sm: 3 } }}>
-            <Typography variant="h6" fontWeight={700} gutterBottom>
-              User Profile
-            </Typography>
-            <Divider sx={{ my: 1.5 }} />
-            <Typography variant="body1" sx={{ overflowWrap: "anywhere" }}>
-              <strong>Name:</strong> {user?.name}
-            </Typography>
-            <Typography
-              variant="body1"
-              sx={{ mt: 1, overflowWrap: "anywhere" }}
+        <Box component="section">
+          <Typography variant="h3" component="h2" sx={{ mb: 1.5 }}>
+            Your details
+          </Typography>
+          <Typography>{user.name}</Typography>
+          <Typography
+            sx={{ color: "text.secondary", overflowWrap: "anywhere" }}
+          >
+            {user.email}
+          </Typography>
+          {user.role === "admin" && (
+            <Button
+              component={Link}
+              to="/admin"
+              variant="outlined"
+              sx={{ mt: 2 }}
             >
-              <strong>Email:</strong> {user?.email}
-            </Typography>
-            <Typography
-              variant="body1"
-              sx={{ mt: 1, overflowWrap: "anywhere" }}
-            >
-              <strong>Role:</strong> {user?.role}
-            </Typography>
-          </Card>
+              Admin dashboard
+            </Button>
+          )}
         </Box>
 
-        {/* My Orders Card */}
-        <Box sx={{ minWidth: 0 }}>
-          <Card sx={{ p: { xs: 2, sm: 3 }, minWidth: 0 }}>
-            <Typography variant="h6" fontWeight={700} gutterBottom>
-              My Orders
-            </Typography>
-            <Divider sx={{ my: 1.5 }} />
-
-            {/* Loading Indicator */}
-            {loading && (
-              <Box sx={{ display: "flex", justifyContent: "center", py: 4 }}>
-                <CircularProgress size={32} />
-              </Box>
-            )}
-
-            {/* Error Message */}
-            {error && (
-              <Alert severity="error" sx={{ mb: 2 }}>
-                {error}
-              </Alert>
-            )}
-
-            {/* Empty State */}
-            {!loading && !error && orders.length === 0 && (
-              <Typography
-                variant="body2"
-                color="text.secondary"
-                sx={{ py: 4, textAlign: "center" }}
-              >
-                You have not placed any orders yet.
+        <Box component="section">
+          <Typography variant="h3" component="h2" sx={{ mb: 1.5 }}>
+            Orders
+          </Typography>
+          {error && <Alert severity="error">{error}</Alert>}
+          {!error && !orders && <Loader />}
+          {orders?.length === 0 && (
+            <Box sx={{ p: 4, bgcolor: "surface.main", borderRadius: 2 }}>
+              <Typography>
+                You haven't placed any orders yet. When you do, you can follow
+                them here.
               </Typography>
-            )}
-
-            {/* Orders Table */}
-            {!loading && !error && orders.length > 0 && (
-              <TableContainer sx={{ width: "100%", overflowX: "auto" }}>
-                <Table size="small" sx={{ minWidth: 520 }}>
-                  <TableHead>
-                    <TableRow>
-                      <TableCell>Order ID</TableCell>
-                      <TableCell>Date</TableCell>
-                      <TableCell>Total</TableCell>
-                      <TableCell>Payment</TableCell>
-                      <TableCell>Delivery</TableCell>
-                      <TableCell>Actions</TableCell>
-                    </TableRow>
-                  </TableHead>
-                  <TableBody>
-                    {orders.map((ord) => (
-                      <TableRow key={ord._id}>
-                        <TableCell
-                          sx={{ fontFamily: "monospace", fontSize: "0.8rem" }}
-                        >
-                          {ord._id.slice(-8).toUpperCase()}
-                        </TableCell>
-                        <TableCell>
-                          {new Date(ord.createdAt).toLocaleDateString()}
-                        </TableCell>
-                        <TableCell fontWeight={600}>
-                          ${Number(ord.totalPrice).toFixed(2)}
-                        </TableCell>
-                        <TableCell>
-                          <Chip
-                            label={ord.isPaid ? "Paid" : "Unpaid"}
-                            color={ord.isPaid ? "success" : "error"}
-                            size="small"
-                          />
-                        </TableCell>
-                        <TableCell>
-                          <Chip
-                            label={ord.isDelivered ? "Delivered" : "In Transit"}
-                            color={ord.isDelivered ? "success" : "default"}
-                            size="small"
-                          />
-                        </TableCell>
-                        <TableCell>
-                          <Button
-                            size="small"
-                            variant="outlined"
-                            onClick={() => navigate(`/order/${ord._id}`)}
-                          >
-                            View
-                          </Button>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </TableContainer>
-            )}
-          </Card>
+              <Button
+                component={Link}
+                to="/?category=All"
+                variant="contained"
+                sx={{ mt: 2 }}
+              >
+                Browse products
+              </Button>
+            </Box>
+          )}
+          {orders?.length > 0 && (
+            <Box component="ul" sx={{ m: 0, p: 0, display: "grid", gap: 2 }}>
+              {orders.map((order) => (
+                <OrderCard key={order._id} order={order} />
+              ))}
+            </Box>
+          )}
         </Box>
       </Box>
     </Container>

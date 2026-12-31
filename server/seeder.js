@@ -2,6 +2,7 @@ import dotenv from "dotenv";
 import connectDB from "./config/db.js";
 import products from "./data/products.js";
 import Product from "./models/Product.js";
+import Review from "./models/Review.js";
 
 dotenv.config();
 connectDB();
@@ -10,6 +11,7 @@ const importData = async () => {
   try {
     // Clear existing products
     await Product.deleteMany();
+    await Review.deleteMany(); // Reviews belong to the products just removed
 
     // Insert sample products
     await Product.insertMany(products);
@@ -25,6 +27,7 @@ const importData = async () => {
 const destroyData = async () => {
   try {
     await Product.deleteMany();
+    await Review.deleteMany(); // Reviews belong to the products just removed
     console.log("All Products Removed from Database!");
     process.exit();
   } catch (error) {

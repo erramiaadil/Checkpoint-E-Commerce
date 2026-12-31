@@ -1,80 +1,100 @@
-import React from "react";
-import {
-  Card,
-  CardMedia,
-  CardContent,
-  CardActions,
-  Typography,
-  Button,
-  Rating,
-  Box,
-} from "@mui/material";
-import AddShoppingCartIcon from "@mui/icons-material/AddShoppingCart";
-import { useNavigate } from "react-router-dom";
+import StarIcon from "@mui/icons-material/Star";
+import { Box, Button, Typography } from "@mui/material";
+import { Link } from "react-router-dom";
 import { useCart } from "../context/CartContext";
+import { litFrame, litTrigger } from "../styles/litPhoto";
+import { formatPrice } from "../utils/format";
+import { imageSrc } from "../utils/image";
 
 export default function ProductCard({ product }) {
-  const navigate = useNavigate();
   const { addToCart } = useCart();
+  const soldOut = product.stock <= 0;
 
   return (
-    <Card
-      sx={{
-        height: "100%",
-        display: "flex",
-        flexDirection: "column",
-        borderRadius: 2,
-        boxShadow: "0 2px 8px rgba(0,0,0,0.06)",
-        transition: "transform 0.2s",
-        "&:hover": { transform: { sm: "translateY(-4px)" }, boxShadow: 4 },
-      }}
+    <Box
+      component="article"
+      sx={{ display: "flex", flexDirection: "column", minWidth: 0 }}
     >
-      <CardMedia
-        component="img"
-        image={product.image}
-        alt={product.name}
-        sx={{ height: 190, objectFit: "cover", cursor: "pointer" }}
-        onClick={() => navigate(`/product/${product._id}`)}
-      />
-      <CardContent sx={{ flexGrow: 1, p: 2 }}>
+      <Box
+        component={Link}
+        to={`/product/${product._id}`}
+        sx={{
+          color: "inherit",
+          textDecoration: "none",
+          flexGrow: 1,
+          ...litTrigger,
+          "&:hover h3": { textDecoration: "underline" },
+        }}
+      >
+        <Box className="lit-frame" sx={{ ...litFrame, aspectRatio: "1 / 1" }}>
+          <Box
+            component="img"
+            src={imageSrc(product.image)}
+            alt=""
+            loading="lazy"
+            sx={{ opacity: soldOut ? 0.5 : 1 }}
+          />
+        </Box>
         <Typography
-          variant="subtitle1"
-          fontWeight={600}
-          noWrap
-          title={product.name}
-          sx={{ cursor: "pointer" }}
-          onClick={() => navigate(`/product/${product._id}`)}
+          variant="body2"
+          sx={{ mt: 1.5, color: "text.secondary" }}
+        >
+          {product.category}
+        </Typography>
+        <Typography
+          component="h3"
+          sx={{
+            mt: 0.25,
+            fontWeight: 600,
+            lineHeight: 1.35,
+            display: "-webkit-box",
+            WebkitLineClamp: 2,
+            WebkitBoxOrient: "vertical",
+            overflow: "hidden",
+          }}
         >
           {product.name}
         </Typography>
+      </Box>
 
-        <Box display="flex" alignItems="center" my={0.5}>
-          <Rating
-            value={product.rating || 0}
-            precision={0.5}
-            size="small"
-            readOnly
-          />
-          <Typography variant="caption" color="text.secondary" ml={0.5}>
-            ({product.numReviews || 0})
-          </Typography>
-        </Box>
-
-        <Typography variant="h6" color="primary.main" fontWeight={700}>
-          ${Number(product.price).toFixed(2)}
+      <Box
+        sx={{
+          mt: 1,
+          mb: 1.5,
+          display: "flex",
+          flexWrap: "wrap",
+          alignItems: "center",
+          justifyContent: "space-between",
+          columnGap: 1,
+        }}
+      >
+        <Typography sx={{ fontSize: "1.0625rem", fontWeight: 700 }}>
+          {formatPrice(product.price)}
         </Typography>
-      </CardContent>
+        {product.numReviews > 0 && (
+          <Typography
+            variant="body2"
+            aria-label={`Rated ${product.rating} out of 5 from ${product.numReviews} reviews`}
+            sx={{ display: "flex", alignItems: "center", gap: 0.5 }}
+          >
+            <StarIcon sx={{ fontSize: 16, color: "star.main" }} />
+            {product.rating.toFixed(1)}
+            <Box component="span" sx={{ color: "text.secondary" }}>
+              ({product.numReviews})
+            </Box>
+          </Typography>
+        )}
+      </Box>
 
-      <CardActions sx={{ p: 2, pt: 0 }}>
-        <Button
-          fullWidth
-          variant="contained"
-          startIcon={<AddShoppingCartIcon />}
-          onClick={() => addToCart(product, 1)}
-        >
-          Add to Cart
-        </Button>
-      </CardActions>
-    </Card>
+      <Button
+        fullWidth
+        variant="outlined"
+        disabled={soldOut}
+        aria-label={`Add ${product.name} to cart`}
+        onClick={() => addToCart(product, 1)}
+      >
+        {soldOut ? "Sold out" : "Add to cart"}
+      </Button>
+    </Box>
   );
 }
