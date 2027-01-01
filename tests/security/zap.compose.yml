@@ -1,0 +1,13 @@
+# Changes docker-compose.yml for the ZAP scan: another port, and no logs sent
+# to the monitoring. zap.mjs starts this copy as a project of its own, so it
+# also gets a database of its own.
+services:
+  api:
+    environment:
+      CLIENT_URL: http://localhost:8081
+      LOKI_URL: ""
+  demo-data:
+    environment:
+      LOKI_URL: ""
+  web:
+    ports: !override ["127.0.0.1:8081:80"]

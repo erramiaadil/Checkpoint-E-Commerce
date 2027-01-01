@@ -10,6 +10,7 @@
     "docker:setup": "node scripts/setup-docker.mjs",
     "docker:up": "docker compose up -d --build",
     "docker:down": "docker compose down",
+    "docker:reset": "docker compose rm -s -f web api demo-data db && docker volume rm -f afterlit_db-data && npm run docker:up",
     "test": "npm test --prefix server",
     "test:e2e": "playwright test",
     "test:db": "docker run -d --rm --name afterlit-test-db -p 127.0.0.1:27018:27017 mongo:8",

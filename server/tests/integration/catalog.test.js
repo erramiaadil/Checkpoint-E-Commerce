@@ -45,6 +45,23 @@ describe("products", () => {
     ]);
   });
 
+  it("only accept the shop's own categories", async () => {
+    const admin = as((await signIn("admin")).auth);
+    const attack = { category: "Electronics;cat /etc/passwd;" };
+    const refused = await admin.post("/api/products", { ...lamp, ...attack });
+    expect(refused.status).toBe(400);
+    expect(refused.body.message).toContain("Choose one of these categories");
+    const { body } = await admin.post("/api/products", lamp);
+    const path = `/api/products/${body._id}`;
+    expect((await admin.put(path, attack)).status).toBe(400);
+    expect((await admin.put(path, { category: "Footwear" })).status).toBe(200);
+    expect(await Product.distinct("category")).toEqual(["Footwear"]);
+
+    // A product saved before this rule can still get a new price
+    await Product.collection.updateOne({}, { $set: { category: "Old" } });
+    expect((await admin.put(path, { price: 11 })).status).toBe(200);
+  });
+
   it("explains what is missing", async () => {
     const admin = as((await signIn("admin")).auth);
     expect((await admin.post("/api/products", { name: "Lamp" })).status).toBe(400);

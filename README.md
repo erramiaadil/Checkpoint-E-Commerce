@@ -62,7 +62,7 @@ The first command writes new random passwords to `.env`. The second starts every
 | <http://localhost:3000> | Grafana dashboard | `admin`, with `GRAFANA_PASSWORD` from `.env` |
 | <http://localhost:9090> | Prometheus, with the alerts | No sign-in |
 
-`npm run docker:down` stops it and keeps the data.
+`npm run docker:down` stops it and keeps the data. `npm run docker:reset` **deletes everything in the Docker shop** and brings back the demo data. It never touches the database in `server/.env`.
 
 ## Getting started without Docker
 
@@ -156,9 +156,11 @@ The tests never use your real database. Install the browsers once with `npm inst
 | `npm run test:attacks` | 30 attacks on the Docker shop |
 | `npm run test:load` | 55 users at once on the Docker shop, for about a minute |
 | `npm run test:outage` | Stops the database and the API, and measures the recovery |
-| `npm run test:zap` | OWASP ZAP scan of the Docker shop, about 5 minutes |
+| `npm run test:zap` | OWASP ZAP scan of a separate copy of the shop, about 5 minutes |
 
-The last four need the Docker shop. The attacks lock sign-in for one minute. The load test waits for that by itself; wait yourself before running the attacks again or the ZAP scan.
+The attacks, the load test and the outage test need the Docker shop. Run them one at a time. The attacks lock sign-in for one minute. The load test waits for that by itself; wait yourself before running the attacks again.
+
+The load test leaves about a thousand test orders in the Docker shop. Run `npm run docker:reset` afterwards, and always before a demo. ZAP starts its own shop and database on port 8081, and deletes them after the scan.
 
 `node docs/reports/src/iso.mjs` and `node docs/reports/src/pfe.mjs` build the reports again from the results in `docs/evidence`.
 

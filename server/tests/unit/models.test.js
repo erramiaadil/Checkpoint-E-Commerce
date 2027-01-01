@@ -31,6 +31,7 @@ describe("rules of the models", () => {
     ["a good product", Product, product, []],
     ["a negative price", Product, { ...product, price: -1 }, ["price"]],
     ["a negative stock", Product, { ...product, stock: -1 }, ["stock"]],
+    ["an unknown category", Product, { ...product, category: "Electronics;cat /etc/passwd;" }, ["category"]],
     ["too many photos", Product, { ...product, images: Array(8).fill(product.image) }, ["images"]],
     ["a script as photo", Product, { ...product, images: ["javascript:alert(1)"] }, ["images"]],
     ["a good user", User, user, []],

@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { CATEGORIES } from "../constants.js";
 
 // The product form uses the same limits (ExtraPhotosField and SpecsField)
 const MAX_EXTRA_PHOTOS = 7;
@@ -42,6 +43,13 @@ const productSchema = new mongoose.Schema(
     category: {
       type: String,
       required: [true, "Please provide a product category"],
+      // A product with an older category can keep it when something else changes
+      validate: {
+        validator(category) {
+          return !this.isModified("category") || CATEGORIES.includes(category);
+        },
+        message: `Choose one of these categories: ${CATEGORIES.join(", ")}`,
+      },
     },
     stock: {
       type: Number,
