@@ -14,6 +14,14 @@ export const formatDate = (date) =>
     year: "numeric",
   });
 
+export const formatDateTime = (date) =>
+  new Date(date).toLocaleString("en-US", {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+
 export const shortId = (id) => `#${id.slice(-8).toUpperCase()}`;
 
 export const plural = (count, word) => `${count} ${word}${count === 1 ? "" : "s"}`;

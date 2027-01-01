@@ -2,6 +2,7 @@ import Order from "../models/Order.js";
 import Product from "../models/Product.js";
 import Review from "../models/Review.js";
 import User from "../models/User.js";
+import { audit } from "../utils/audit.js";
 import { joinOne } from "../utils/joinOne.js";
 import { paginate } from "../utils/paginate.js";
 import { publicName } from "../utils/publicName.js";
@@ -43,7 +44,7 @@ const sendError = (res, error) => {
       first.name === "CastError" ? `Invalid ${first.path}` : first.message;
     return res.status(400).json({ message });
   }
-  res.status(500).json({ message: error.message });
+  throw error;
 };
 
 // Finds the review named in the address, making sure it is for this product
@@ -187,6 +188,12 @@ export const deleteReview = async (req, res) => {
 
     await review.deleteOne();
     await updateProductRating(review.product);
+    await audit(
+      req.user,
+      "review.deleted",
+      "",
+      `${review.rating} stars: ${review.comment.slice(0, 80)}`,
+    );
     res.json({ message: "Review removed" });
   } catch (error) {
     sendError(res, error);

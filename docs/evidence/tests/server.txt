@@ -1,0 +1,227 @@
+
+ RUN  v5.1.2 C:/me/Dev/MSc/Checkpoint-E-Commerce/server
+      Coverage enabled with v8
+
+ ✓ |unit| tests/unit/models.test.js > rules of the models > checks a good product 21ms
+ ✓ |unit| tests/unit/models.test.js > rules of the models > checks a negative price 6ms
+ ✓ |unit| tests/unit/models.test.js > rules of the models > checks a negative stock 2ms
+ ✓ |unit| tests/unit/models.test.js > rules of the models > checks too many photos 2ms
+ ✓ |unit| tests/unit/models.test.js > rules of the models > checks a script as photo 1ms
+ ✓ |unit| tests/unit/models.test.js > rules of the models > checks a good user 2ms
+ ✓ |unit| tests/unit/models.test.js > rules of the models > checks a wrong email 1ms
+ ✓ |unit| tests/unit/models.test.js > rules of the models > checks a short password 2ms
+ ✓ |unit| tests/unit/models.test.js > rules of the models > checks an unknown role 2ms
+ ✓ |unit| tests/unit/models.test.js > rules of the models > checks a good review 2ms
+ ✓ |unit| tests/unit/models.test.js > rules of the models > checks six stars 1ms
+ ✓ |unit| tests/unit/models.test.js > rules of the models > checks half a star 1ms
+ ✓ |unit| tests/unit/models.test.js > rules of the models > checks an empty comment 0ms
+ ✓ |unit| tests/unit/models.test.js > rules of the models > starts orders as processing, and understands older delivered ones 1ms
+ ✓ |unit| tests/unit/middleware.test.js > roles > adminOnly with the role admin: true 8ms
+ ✓ |unit| tests/unit/middleware.test.js > roles > adminOnly with the role staff: false 2ms
+ ✓ |unit| tests/unit/middleware.test.js > roles > adminOnly with the role customer: false 1ms
+ ✓ |unit| tests/unit/middleware.test.js > roles > staffOnly with the role admin: true 0ms
+ ✓ |unit| tests/unit/middleware.test.js > roles > staffOnly with the role staff: true 0ms
+ ✓ |unit| tests/unit/middleware.test.js > roles > staffOnly with the role customer: false 0ms
+ ✓ |unit| tests/unit/middleware.test.js > roles > allow(customer) with the role undefined: false 0ms
+ ✓ |unit| tests/unit/middleware.test.js > isUnsafe > checks ordinary text 1ms
+ ✓ |unit| tests/unit/middleware.test.js > isUnsafe > checks a price in dollars 0ms
+ ✓ |unit| tests/unit/middleware.test.js > isUnsafe > checks a database command 0ms
+ ✓ |unit| tests/unit/middleware.test.js > isUnsafe > checks a command inside a list 0ms
+ ✓ |unit| tests/unit/middleware.test.js > isUnsafe > checks a NUL character 0ms
+ ✓ |unit| tests/unit/middleware.test.js > isUnsafe > checks a NUL character in a name 0ms
+ ✓ |unit| tests/unit/middleware.test.js > isUnsafe > refuses data nested too deeply 0ms
+ ✓ |unit| tests/unit/middleware.test.js > checkId > answers 404 for an id that can't exist 1ms
+ ✓ |unit| tests/unit/middleware.test.js > errorHandler > hides the details of unexpected errors 1ms
+ ✓ |unit| tests/unit/middleware.test.js > errorHandler > explains mistakes in the request 1ms
+ ✓ |unit| tests/unit/middleware.test.js > errorHandler > leaves an answer that has already started 0ms
+ ✓ |unit| tests/unit/utils.test.js > roundMoney > rounds 0.30000000000000004 to 0.3 5ms
+ ✓ |unit| tests/unit/utils.test.js > roundMoney > rounds 59.97 to 59.97 0ms
+ ✓ |unit| tests/unit/utils.test.js > roundMoney > rounds 10 to 10 0ms
+ ✓ |unit| tests/unit/utils.test.js > roundMoney > rounds 0 to 0 0ms
+ ✓ |unit| tests/unit/utils.test.js > publicName > shows "Sam Tester" as "Sam T." 1ms
+ ✓ |unit| tests/unit/utils.test.js > publicName > shows "Sam" as "Sam" 0ms
+ ✓ |unit| tests/unit/utils.test.js > publicName > shows "  Sam   van  tester " as "Sam T." 0ms
+ ✓ |unit| tests/unit/utils.test.js > publicName > shows "" as "Former customer" 0ms
+ ✓ |unit| tests/unit/utils.test.js > publicName > shows undefined as "Former customer" 0ms
+ ✓ |unit| tests/unit/utils.test.js > reading search values > trims text and ignores lists 0ms
+ ✓ |unit| tests/unit/utils.test.js > reading search values > reads the number "12.5" as 12.5 0ms
+ ✓ |unit| tests/unit/utils.test.js > reading search values > reads the number "0" as 0 0ms
+ ✓ |unit| tests/unit/utils.test.js > reading search values > reads the number "" as 7 0ms
+ ✓ |unit| tests/unit/utils.test.js > reading search values > reads the number "abc" as 7 0ms
+ ✓ |unit| tests/unit/utils.test.js > reading search values > reads the number "Infinity" as 7 0ms
+ ✓ |unit| tests/unit/utils.test.js > reading search values > reads the number undefined as 7 0ms
+ ✓ |unit| tests/unit/utils.test.js > reading search values > looks for special characters as plain text 1ms
+ ✓ |unit| tests/unit/utils.test.js > reading search values > falls back to UTC for an unknown time zone 34ms
+ ✓ |unit| tests/unit/utils.test.js > readOrderItems > combines lines for the same product 2ms
+ ✓ |unit| tests/unit/utils.test.js > readOrderItems > refuses nothing 1ms
+ ✓ |unit| tests/unit/utils.test.js > readOrderItems > refuses an empty list 0ms
+ ✓ |unit| tests/unit/utils.test.js > readOrderItems > refuses a wrong id 0ms
+ ✓ |unit| tests/unit/utils.test.js > readOrderItems > refuses an object as id 0ms
+ ✓ |unit| tests/unit/utils.test.js > readOrderItems > refuses zero items 0ms
+ ✓ |unit| tests/unit/utils.test.js > readOrderItems > refuses a negative quantity 0ms
+ ✓ |unit| tests/unit/utils.test.js > readOrderItems > refuses half an item 0ms
+ ✓ |unit| tests/unit/utils.test.js > readOrderItems > refuses a quantity as text 0ms
+ ✓ |integration| tests/integration/accounts.test.js > creating an account > creates a customer with a hashed password 435ms
+ ✓ |integration| tests/integration/orders.test.js > placing an order > uses the shop's price, not the visitor's 644ms
+ ✓ |integration| tests/integration/accounts.test.js > creating an account > ignores a role sent by the visitor 193ms
+ ✓ |integration| tests/integration/catalog.test.js > products > can be added, edited and deleted by an admin 809ms
+ ✓ |integration| tests/integration/security.test.js > who can do what > a visitor is refused GET /api/auth/profile 120ms
+ ✓ |integration| tests/integration/accounts.test.js > creating an account > refuses an email that is taken, whatever its capitals 318ms
+ ✓ |integration| tests/integration/orders.test.js > placing an order > refuses more than there is, and takes no stock 342ms
+ ✓ |integration| tests/integration/accounts.test.js > creating an account > refuses no name 31ms
+ ✓ |integration| tests/integration/accounts.test.js > creating an account > refuses a wrong email 26ms
+ ✓ |integration| tests/integration/accounts.test.js > creating an account > refuses a short password 21ms
+ ✓ |integration| tests/integration/accounts.test.js > creating an account > refuses an object as email 20ms
+ ✓ |integration| tests/integration/security.test.js > who can do what > a customer may use GET /api/auth/profile 411ms
+ ✓ |integration| tests/integration/catalog.test.js > products > explains what is missing 305ms
+ ✓ |integration| tests/integration/catalog.test.js > products > can be searched, filtered, sorted and paged 199ms
+ ✓ |integration| tests/integration/orders.test.js > placing an order > takes no stock for an order without an address 390ms
+ ✓ |integration| tests/integration/security.test.js > who can do what > a staff may use GET /api/auth/profile 373ms
+ ✓ |integration| tests/integration/accounts.test.js > signing in > gives the same answer for a wrong email and a wrong password 526ms
+ ✓ |integration| tests/integration/orders.test.js > placing an order > refuses a product that was deleted 423ms
+ ✓ |integration| tests/integration/security.test.js > who can do what > a admin may use GET /api/auth/profile 337ms
+ ✓ |integration| tests/integration/catalog.test.js > products > fill the home page, categories and related products 516ms
+ ✓ |integration| tests/integration/security.test.js > who can do what > a visitor is refused GET /api/orders/myorders 16ms
+ ✓ |integration| tests/integration/accounts.test.js > signing in > refuses database commands instead of an email 374ms
+ ✓ |integration| tests/integration/catalog.test.js > products > work in an empty shop 77ms
+ ✓ |integration| tests/integration/accounts.test.js > signing in > refuses no token 15ms
+ ✓ |integration| tests/integration/accounts.test.js > signing in > refuses a made-up token 41ms
+ ✓ |integration| tests/integration/accounts.test.js > signing in > refuses another scheme 15ms
+ ✓ |integration| tests/integration/security.test.js > who can do what > a customer may use GET /api/orders/myorders 389ms
+ ✓ |integration| tests/integration/catalog.test.js > stock > can be changed by staff, unless a customer just bought one 399ms
+ ✓ |integration| tests/integration/accounts.test.js > signing in > stops working once the account is deleted 351ms
+ ✓ |integration| tests/integration/orders.test.js > reliability > never oversells: 10 orders at once for the last 3 items 612ms
+ ✓ |integration| tests/integration/catalog.test.js > the cart > is priced by the server 35ms
+ ✓ |integration| tests/integration/catalog.test.js > the cart > refuses lines that make no sense 23ms
+ ✓ |integration| tests/integration/security.test.js > who can do what > a staff may use GET /api/orders/myorders 325ms
+ ✓ |integration| tests/integration/accounts.test.js > editing your account > changes the name only 313ms
+ ✓ |integration| tests/integration/orders.test.js > reliability > puts stock back if the second product has just sold out 398ms
+ ✓ |integration| tests/integration/security.test.js > who can do what > a admin may use GET /api/orders/myorders 296ms
+ ✓ |integration| tests/integration/security.test.js > who can do what > a visitor is refused POST /api/orders 12ms
+ ✓ |integration| tests/integration/orders.test.js > reliability > puts stock back if saving the order fails 362ms
+ ✓ |integration| tests/integration/security.test.js > who can do what > a customer may use POST /api/orders 318ms
+ ✓ |integration| tests/integration/security.test.js > who can do what > a staff may use POST /api/orders 307ms
+ ✓ |integration| tests/integration/accounts.test.js > editing your account > changes the password and signs out older sign-ins 800ms
+ ✓ |integration| tests/integration/catalog.test.js > reviews > allow one per customer, and keep the product's rating right 1183ms
+ ✓ |integration| tests/integration/orders.test.js > reliability > cancels once when 5 admins try together, so stock returns once 403ms
+ ✓ |integration| tests/integration/security.test.js > who can do what > a admin may use POST /api/orders 316ms
+ ✓ |integration| tests/integration/catalog.test.js > reviews > refuse a wrong rating, a missing product and a missing review 359ms
+ ✓ |integration| tests/integration/security.test.js > who can do what > a visitor is refused POST /api/products/ffffffffffffffffffffffff/reviews 14ms
+ ✓ |integration| tests/integration/accounts.test.js > editing your account > refuses a wrong current password 466ms
+ ✓ |integration| tests/integration/security.test.js > who can do what > a customer may use POST /api/products/ffffffffffffffffffffffff/reviews 341ms
+ ✓ |integration| tests/integration/catalog.test.js > photos > are stored and shown, whatever their declared type 305ms
+ ✓ |integration| tests/integration/accounts.test.js > editing your account > refuses a new password without the old one 293ms
+ ✓ |integration| tests/integration/orders.test.js > the steps of an order > goes from processing to shipped to delivered, in that order 682ms
+ ✓ |integration| tests/integration/security.test.js > who can do what > a staff may use POST /api/products/ffffffffffffffffffffffff/reviews 290ms
+ ✓ |integration| tests/integration/catalog.test.js > photos > must be real photos 295ms
+ ✓ |integration| tests/integration/sign-in-limit.test.js > locks out password guessing after 10 tries, but not normal sign-ins 3933ms
+ ✓ |integration| tests/integration/accounts.test.js > editing your account > refuses a short new password 413ms
+ ✓ |integration| tests/integration/security.test.js > who can do what > a admin may use POST /api/products/ffffffffffffffffffffffff/reviews 293ms
+ ✓ |integration| tests/integration/security.test.js > who can do what > a visitor is refused GET /api/admin/stats 14ms
+ ✓ |integration| tests/integration/orders.test.js > the steps of an order > lets only admins cancel, and only before shipping 616ms
+ ✓ |integration| tests/integration/accounts.test.js > editing your account > refuses an empty name 276ms
+ ✓ |integration| tests/integration/security.test.js > who can do what > a customer is refused GET /api/admin/stats 273ms
+ ✓ |integration| tests/integration/orders.test.js > the steps of an order > refuses unknown steps and orders 323ms
+ ✓ |integration| tests/integration/security.test.js > who can do what > a staff may use GET /api/admin/stats 277ms
+ ✓ |integration| tests/integration/accounts.test.js > managing users > changes a role at once, and records it 592ms
+ ✓ |integration| tests/integration/security.test.js > who can do what > a admin may use GET /api/admin/stats 265ms
+ ✓ |integration| tests/integration/security.test.js > who can do what > a visitor is refused GET /api/orders 11ms
+ ✓ |integration| tests/integration/accounts.test.js > managing users > keeps admins from changing or deleting themselves 256ms
+ ✓ |integration| tests/integration/security.test.js > who can do what > a customer is refused GET /api/orders 248ms
+ ✓ |integration| tests/integration/orders.test.js > reading orders > shows an order to its customer and to staff, and to nobody else 855ms
+ ✓ |integration| tests/integration/security.test.js > who can do what > a staff may use GET /api/orders 327ms
+ ✓ |integration| tests/integration/accounts.test.js > managing users > refuses unknown roles and users 547ms
+ ✓ |integration| tests/integration/security.test.js > who can do what > a admin may use GET /api/orders 286ms
+ ✓ |integration| tests/integration/security.test.js > who can do what > a visitor is refused PUT /api/orders/ffffffffffffffffffffffff/status 11ms
+ ✓ |integration| tests/integration/security.test.js > who can do what > a customer is refused PUT /api/orders/ffffffffffffffffffffffff/status 276ms
+ ✓ |integration| tests/integration/orders.test.js > reading orders > searches by customer, number, status and day 701ms
+ ✓ |integration| tests/integration/accounts.test.js > managing users > deletes a user, but not while an order is on its way 614ms
+ ✓ |integration| tests/integration/security.test.js > who can do what > a staff may use PUT /api/orders/ffffffffffffffffffffffff/status 257ms
+ ✓ |integration| tests/integration/security.test.js > who can do what > a admin may use PUT /api/orders/ffffffffffffffffffffffff/status 227ms
+ ✓ |integration| tests/integration/security.test.js > who can do what > a visitor is refused PUT /api/products/ffffffffffffffffffffffff/stock 9ms
+ ✓ |integration| tests/integration/security.test.js > who can do what > a customer is refused PUT /api/products/ffffffffffffffffffffffff/stock 204ms
+ ✓ |integration| tests/integration/accounts.test.js > managing users > searches by name and role, without private fields 689ms
+ ✓ |integration| tests/integration/security.test.js > who can do what > a staff may use PUT /api/products/ffffffffffffffffffffffff/stock 246ms
+ ✓ |integration| tests/integration/security.test.js > who can do what > a admin may use PUT /api/products/ffffffffffffffffffffffff/stock 244ms
+ ✓ |integration| tests/integration/security.test.js > who can do what > a visitor is refused GET /api/admin/sales?range=week 11ms
+ ✓ |integration| tests/integration/security.test.js > who can do what > a customer is refused GET /api/admin/sales?range=week 249ms
+ ✓ |integration| tests/integration/security.test.js > who can do what > a staff is refused GET /api/admin/sales?range=week 227ms
+ ✓ |integration| tests/integration/security.test.js > who can do what > a admin may use GET /api/admin/sales?range=week 250ms
+ ✓ |integration| tests/integration/security.test.js > who can do what > a visitor is refused GET /api/audit 12ms
+ ✓ |integration| tests/integration/security.test.js > who can do what > a customer is refused GET /api/audit 240ms
+ ✓ |integration| tests/integration/security.test.js > who can do what > a staff is refused GET /api/audit 244ms
+ ✓ |integration| tests/integration/security.test.js > who can do what > a admin may use GET /api/audit 253ms
+ ✓ |integration| tests/integration/security.test.js > who can do what > a visitor is refused GET /api/users 10ms
+ ✓ |integration| tests/integration/security.test.js > who can do what > a customer is refused GET /api/users 205ms
+ ✓ |integration| tests/integration/security.test.js > who can do what > a staff is refused GET /api/users 195ms
+ ✓ |integration| tests/integration/security.test.js > who can do what > a admin may use GET /api/users 201ms
+ ✓ |integration| tests/integration/security.test.js > who can do what > a visitor is refused PUT /api/users/ffffffffffffffffffffffff/role 7ms
+ ✓ |integration| tests/integration/security.test.js > who can do what > a customer is refused PUT /api/users/ffffffffffffffffffffffff/role 214ms
+ ✓ |integration| tests/integration/security.test.js > who can do what > a staff is refused PUT /api/users/ffffffffffffffffffffffff/role 215ms
+ ✓ |integration| tests/integration/security.test.js > who can do what > a admin may use PUT /api/users/ffffffffffffffffffffffff/role 210ms
+ ✓ |integration| tests/integration/security.test.js > who can do what > a visitor is refused DELETE /api/users/ffffffffffffffffffffffff 9ms
+ ✓ |integration| tests/integration/security.test.js > who can do what > a customer is refused DELETE /api/users/ffffffffffffffffffffffff 205ms
+ ✓ |integration| tests/integration/security.test.js > who can do what > a staff is refused DELETE /api/users/ffffffffffffffffffffffff 198ms
+ ✓ |integration| tests/integration/security.test.js > who can do what > a admin may use DELETE /api/users/ffffffffffffffffffffffff 203ms
+ ✓ |integration| tests/integration/security.test.js > who can do what > a visitor is refused GET /api/reviews 8ms
+ ✓ |integration| tests/integration/security.test.js > who can do what > a customer is refused GET /api/reviews 226ms
+ ✓ |integration| tests/integration/security.test.js > who can do what > a staff is refused GET /api/reviews 212ms
+ ✓ |integration| tests/integration/security.test.js > who can do what > a admin may use GET /api/reviews 218ms
+ ✓ |integration| tests/integration/security.test.js > who can do what > a visitor is refused POST /api/products 9ms
+ ✓ |integration| tests/integration/security.test.js > who can do what > a customer is refused POST /api/products 208ms
+ ✓ |integration| tests/integration/security.test.js > who can do what > a staff is refused POST /api/products 215ms
+ ✓ |integration| tests/integration/security.test.js > who can do what > a admin may use POST /api/products 199ms
+ ✓ |integration| tests/integration/security.test.js > who can do what > a visitor is refused PUT /api/products/ffffffffffffffffffffffff 8ms
+ ✓ |integration| tests/integration/security.test.js > who can do what > a customer is refused PUT /api/products/ffffffffffffffffffffffff 196ms
+ ✓ |integration| tests/integration/security.test.js > who can do what > a staff is refused PUT /api/products/ffffffffffffffffffffffff 200ms
+ ✓ |integration| tests/integration/security.test.js > who can do what > a admin may use PUT /api/products/ffffffffffffffffffffffff 209ms
+ ✓ |integration| tests/integration/security.test.js > who can do what > a visitor is refused DELETE /api/products/ffffffffffffffffffffffff 11ms
+ ✓ |integration| tests/integration/security.test.js > who can do what > a customer is refused DELETE /api/products/ffffffffffffffffffffffff 209ms
+ ✓ |integration| tests/integration/security.test.js > who can do what > a staff is refused DELETE /api/products/ffffffffffffffffffffffff 203ms
+ ✓ |integration| tests/integration/security.test.js > who can do what > a admin may use DELETE /api/products/ffffffffffffffffffffffff 235ms
+ ✓ |integration| tests/integration/security.test.js > who can do what > a visitor is refused POST /api/images 7ms
+ ✓ |integration| tests/integration/security.test.js > who can do what > a customer is refused POST /api/images 192ms
+ ✓ |integration| tests/integration/security.test.js > who can do what > a staff is refused POST /api/images 189ms
+ ✓ |integration| tests/integration/security.test.js > who can do what > a admin may use POST /api/images 187ms
+ ✓ |integration| tests/integration/security.test.js > who can do what > hides the sales from staff 385ms
+ ✓ |integration| tests/integration/security.test.js > protection > sends protective headers and doesn't name its software 8ms
+ ✓ |integration| tests/integration/security.test.js > protection > only lets the shop's own site read answers 13ms
+ ✓ |integration| tests/integration/security.test.js > protection > refuses NUL characters, broken JSON and very large requests 19ms
+ ✓ |integration| tests/integration/security.test.js > the audit log > can be searched, and has no route to change it 253ms
+ ✓ |integration| tests/integration/security.test.js > the audit log > never breaks the action it records 201ms
+ ✓ |integration| tests/integration/security.test.js > sales > add up, without cancelled orders 272ms
+ ✓ |integration| tests/integration/security.test.js > monitoring > measures requests by route, not by address 20ms
+ ✓ |integration| tests/integration/security.test.js > monitoring > says when the database is down, while the server stays up 19ms
+
+ Test Files  8 passed (8)
+      Tests  190 passed (190)
+   Start at  15:54:29
+   Duration  18.52s (tests 73%, import 24%, transform 2%, worker 1%)
+
+ % Coverage report from v8
+-------------------|---------|----------|---------|---------|-------------------
+File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
+-------------------|---------|----------|---------|---------|-------------------
+All files          |   95.67 |     90.3 |   97.84 |   96.34 |                   
+ server            |   94.11 |       90 |   83.33 |   96.96 |                   
+  app.js           |   94.11 |       90 |   83.33 |   96.96 | 53                
+ ...er/controllers |   94.51 |    88.38 |   98.96 |   95.31 |                   
+  ...Controller.js |     100 |    83.33 |     100 |     100 | 34                
+  ...Controller.js |   92.45 |    80.55 |     100 |   93.87 | 44,54,86          
+  ...Controller.js |   90.47 |    81.25 |     100 |      95 | 14                
+  ...Controller.js |      96 |    98.07 |     100 |   95.87 | 125,157,295-296   
+  ...Controller.js |   93.69 |    84.78 |   96.55 |   95.95 | 148-149,206,231   
+  ...Controller.js |   88.88 |    71.42 |     100 |   88.73 | ...10,152,167,199 
+  ...Controller.js |     100 |    94.44 |     100 |     100 | 81                
+ server/middleware |     100 |    97.72 |     100 |     100 |                   
+  ...Middleware.js |     100 |       90 |     100 |     100 | 19                
+ server/utils      |   96.07 |    93.54 |   93.33 |   95.65 |                   
+  logger.js        |   83.33 |       80 |      80 |   81.81 | 8,37              
+-------------------|---------|----------|---------|---------|-------------------
+
+=============================== Coverage summary ===============================
+Statements   : 95.67% ( 642/671 )
+Branches     : 90.3% ( 298/330 )
+Functions    : 97.84% ( 136/139 )
+Lines        : 96.34% ( 606/629 )
+================================================================================

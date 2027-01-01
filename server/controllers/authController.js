@@ -1,89 +1,109 @@
+import { failedLogins } from "../middleware/metrics.js";
 import User from "../models/User.js";
+import { audit } from "../utils/audit.js";
 import generateToken from "../utils/generateToken.js";
 
-// @desc    Register a new user
+const isText = (value) => typeof value === "string" && value.trim() !== "";
+
+// What the site keeps about the signed-in user
+const session = (user) => ({
+  _id: user._id,
+  name: user.name,
+  email: user.email,
+  role: user.role,
+  token: generateToken(user),
+});
+
+// @desc    Create a customer account
 // @route   POST /api/auth/register
 // @access  Public
 export const registerUser = async (req, res) => {
-  try {
-    const { name, email, password } = req.body;
+  const { name, email, password } = req.body ?? {};
+  if (![name, email, password].every(isText)) {
+    return res
+      .status(400)
+      .json({ message: "Enter your name, email and password" });
+  }
 
-    // Check if user already exists
-    const userExists = await User.findOne({ email });
-    if (userExists) {
+  try {
+    // Public sign-ups are always customers. Admins are created with
+    // "npm run admin:create", and only an admin can change a role.
+    const user = await User.create({ name, email, password, role: "customer" });
+    await audit(user, "account.created", user.email);
+    res.status(201).json(session(user));
+  } catch (error) {
+    if (error.code === 11000) {
       return res
         .status(400)
         .json({ message: "User already exists with this email" });
     }
-
-    // Public sign-ups are always customers. Admins are created with
-    // "npm run admin:create", never through this endpoint.
-    const user = await User.create({
-      name,
-      email,
-      password,
-      role: "customer",
-    });
-
-    if (user) {
-      res.status(201).json({
-        _id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        token: generateToken(user._id),
-      });
-    } else {
-      res.status(400).json({ message: "Invalid user data received" });
+    if (error.name === "ValidationError") {
+      const [first] = Object.values(error.errors);
+      return res.status(400).json({ message: first.message });
     }
-  } catch (error) {
-    res.status(500).json({ message: error.message });
+    throw error;
   }
 };
 
-// @desc    Authenticate user & get token
+// @desc    Sign in
 // @route   POST /api/auth/login
 // @access  Public
 export const loginUser = async (req, res) => {
-  try {
-    const { email, password } = req.body;
-
-    const user = await User.findOne({ email });
-
-    if (user && (await user.matchPassword(password))) {
-      res.json({
-        _id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        token: generateToken(user._id),
-      });
-    } else {
-      res.status(401).json({ message: "Invalid email or password" });
-    }
-  } catch (error) {
-    res.status(500).json({ message: error.message });
+  const { email, password } = req.body ?? {};
+  if (!isText(email) || !isText(password)) {
+    return res.status(400).json({ message: "Enter your email and password" });
   }
+
+  const user = await User.findOne({ email });
+  if (!user || !(await user.matchPassword(password))) {
+    failedLogins.inc();
+    await audit(null, "signin.failed", email.trim().slice(0, 100));
+    return res.status(401).json({ message: "Invalid email or password" });
+  }
+  await audit(user, "signin.succeeded");
+  res.json(session(user));
 };
 
-// @desc    Get user profile
+// @desc    Get the signed-in user's account
 // @route   GET /api/auth/profile
-// @access  Private (Requires JWT)
+// @access  Private
 export const getUserProfile = async (req, res) => {
-  try {
-    const user = await User.findById(req.user._id);
+  const { _id, name, email, role } = req.user;
+  res.json({ _id, name, email, role });
+};
 
-    if (user) {
-      res.json({
-        _id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-      });
-    } else {
-      res.status(404).json({ message: "User not found" });
+// @desc    Change your name or password
+// @route   PUT /api/auth/profile
+// @access  Private
+export const updateUserProfile = async (req, res) => {
+  const { name, currentPassword, newPassword } = req.body ?? {};
+  if (!isText(name)) return res.status(400).json({ message: "Enter your name" });
+
+  const user = await User.findById(req.user._id);
+  user.name = name.trim();
+  if (newPassword) {
+    if (!isText(newPassword)) {
+      return res.status(400).json({ message: "Enter a new password" });
     }
-  } catch (error) {
-    res.status(500).json({ message: error.message });
+    if (!isText(currentPassword) || !(await user.matchPassword(currentPassword))) {
+      return res.status(400).json({ message: "Your current password is wrong" });
+    }
+    user.password = newPassword;
+    user.tokenVersion += 1; // Signs out every other device
   }
+
+  try {
+    await user.save();
+  } catch (error) {
+    if (error.name !== "ValidationError") throw error;
+    const [first] = Object.values(error.errors);
+    return res.status(400).json({ message: first.message });
+  }
+  await audit(
+    user,
+    "account.updated",
+    user.email,
+    newPassword ? "Name and password" : "Name",
+  );
+  res.json(session(user));
 };

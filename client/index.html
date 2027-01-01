@@ -5,15 +5,7 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Afterlit</title>
-    <script>
-      // Apply the saved theme before the first paint, so the page never flashes
-      try {
-        document.documentElement.dataset.theme =
-          localStorage.getItem("mui-mode") === "light" ? "light" : "dark";
-      } catch {
-        document.documentElement.dataset.theme = "dark";
-      }
-    </script>
+    <script src="/theme.js"></script>
     <style>
       html { background: #0b0e14; }
       html[data-theme="light"] { background: #ffffff; }

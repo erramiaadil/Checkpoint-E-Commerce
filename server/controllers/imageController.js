@@ -20,42 +20,34 @@ const detectType = (file) => {
 // @route   POST /api/images
 // @access  Private/Admin
 export const uploadImage = async (req, res) => {
-  try {
-    const contentType = Buffer.isBuffer(req.body) && detectType(req.body);
-    if (!contentType) {
-      return res
-        .status(400)
-        .json({ message: "Choose a JPG, PNG or WebP photo" });
-    }
-
-    const image = new Image({ data: req.body, contentType });
-    await image.save();
-    // Relative to the API address, so it still works after moving servers
-    res.status(201).json({ image: `/images/${image._id}` });
-  } catch (error) {
-    res.status(500).json({ message: error.message });
+  const contentType = Buffer.isBuffer(req.body) && detectType(req.body);
+  if (!contentType) {
+    return res
+      .status(400)
+      .json({ message: "Choose a JPG, PNG or WebP photo" });
   }
+
+  const image = new Image({ data: req.body, contentType });
+  await image.save();
+  // Relative to the API address, so it still works after moving servers
+  res.status(201).json({ image: `/images/${image._id}` });
 };
 
 // @desc    Get an uploaded photo
 // @route   GET /api/images/:id
 // @access  Public
 export const getImage = async (req, res) => {
-  try {
-    const image =
-      mongoose.isValidObjectId(req.params.id) &&
-      (await Image.findById(req.params.id));
-    if (!image) {
-      return res.status(404).json({ message: "Image not found" });
-    }
-    res.set({
-      "Content-Type": image.contentType,
-      "X-Content-Type-Options": "nosniff",
-      // A new photo always gets a new address, so browsers can keep this one
-      "Cache-Control": "public, max-age=31536000, immutable",
-    });
-    res.send(image.data);
-  } catch (error) {
-    res.status(500).json({ message: error.message });
+  const image =
+    mongoose.isValidObjectId(req.params.id) &&
+    (await Image.findById(req.params.id));
+  if (!image) {
+    return res.status(404).json({ message: "Image not found" });
   }
+  res.set({
+    "Content-Type": image.contentType,
+    "X-Content-Type-Options": "nosniff",
+    // A new photo always gets a new address, so browsers can keep this one
+    "Cache-Control": "public, max-age=31536000, immutable",
+  });
+  res.send(image.data);
 };

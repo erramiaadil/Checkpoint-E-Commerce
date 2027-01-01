@@ -1,0 +1,60 @@
+
+
+  █ THRESHOLDS 
+
+    checks
+    ✓ 'rate>0.99' rate=100.00%
+
+    http_req_duration
+    ✓ 'p(95)<500' p(95)=8.94ms
+
+      {name:cart}
+      ✓ 'p(95)<500' p(95)=5.26ms
+
+      {name:catalogue}
+      ✓ 'p(95)<500' p(95)=9.71ms
+
+      {name:home}
+      ✓ 'p(95)<500' p(95)=7.5ms
+
+      {name:order}
+      ✓ 'p(95)<800' p(95)=18.07ms
+
+      {name:product}
+      ✓ 'p(95)<500' p(95)=5.6ms
+
+    http_req_failed
+    ✓ 'rate<0.01' rate=0.00%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 6611    117.659715/s
+    checks_succeeded...: 100.00% 6611 out of 6611
+    checks_failed......: 0.00%   0 out of 6611
+
+    ✓ expected answer
+
+    HTTP
+    http_req_duration..............: avg=5.17ms  med=4.85ms p(95)=8.94ms  p(99)=12.93ms max=71.31ms
+      { expected_response:true }...: avg=5.17ms  med=4.85ms p(95)=8.94ms  p(99)=12.93ms max=71.31ms
+      { name:cart }................: avg=3.44ms  med=3.15ms p(95)=5.26ms  p(99)=7.33ms  max=19.01ms
+      { name:catalogue }...........: avg=6.69ms  med=6.31ms p(95)=9.71ms  p(99)=12.57ms max=24.93ms
+      { name:home }................: avg=5.62ms  med=5.33ms p(95)=7.5ms   p(99)=10.13ms max=28.33ms
+      { name:order }...............: avg=10.43ms med=9.22ms p(95)=18.07ms p(99)=31.22ms max=38.16ms
+      { name:product }.............: avg=3.91ms  med=3.72ms p(95)=5.6ms   p(99)=7.89ms  max=16.03ms
+    http_req_failed................: 0.00%  0 out of 6621
+    http_reqs......................: 6621   117.837691/s
+
+    EXECUTION
+    iteration_duration.............: avg=1.44s   med=1.52s  p(95)=1.52s   p(99)=1.53s   max=1.54s  
+    iterations.....................: 1859   33.085677/s
+    vus............................: 2      min=2         max=55
+    vus_max........................: 55     min=55        max=55
+
+    NETWORK
+    data_received..................: 24 MB  426 kB/s
+    data_sent......................: 990 kB 18 kB/s
+
+
+

@@ -21,6 +21,8 @@ import {
   plural,
   shortId,
 } from "../utils/format";
+import AccountForm from "../components/AccountForm";
+import { isStaff } from "../utils/roles";
 
 const MAX_THUMBS = 4;
 
@@ -92,6 +94,7 @@ function OrderCard({ order }) {
 
 export default function ProfilePage() {
   const { user } = useAuth();
+  const [editing, setEditing] = useState(false);
   const [orders, setOrders] = useState(null);
   const [error, setError] = useState("");
   usePageTitle("My account");
@@ -130,15 +133,19 @@ export default function ProfilePage() {
           >
             {user.email}
           </Typography>
-          {user.role === "admin" && (
-            <Button
-              component={Link}
-              to="/admin"
-              variant="outlined"
-              sx={{ mt: 2 }}
-            >
-              Admin dashboard
-            </Button>
+          {editing ? (
+            <AccountForm onClose={() => setEditing(false)} />
+          ) : (
+            <Box sx={{ mt: 2, display: "flex", flexWrap: "wrap", gap: 1 }}>
+              <Button variant="outlined" onClick={() => setEditing(true)}>
+                Edit details
+              </Button>
+              {isStaff(user) && (
+                <Button component={Link} to="/admin" variant="outlined">
+                  Dashboard
+                </Button>
+              )}
+            </Box>
           )}
         </Box>
 

@@ -11,6 +11,7 @@ export default function ConfirmDialog({
   title,
   text,
   confirmLabel,
+  confirmColor = "error",
   working,
   onConfirm,
   onClose,
@@ -27,7 +28,7 @@ export default function ConfirmDialog({
         </Button>
         <Button
           variant="contained"
-          color="error"
+          color={confirmColor}
           loading={working}
           onClick={onConfirm}
         >

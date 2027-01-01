@@ -1,0 +1,2 @@
+Orders placed by both load tests: 275
+Items sold: 275, stock taken from 100000 each: 275

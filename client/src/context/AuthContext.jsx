@@ -1,39 +1,52 @@
 import { createContext, useContext, useEffect, useState } from "react";
+import axiosClient from "../api/axiosClient";
 
 const AuthContext = createContext();
 
+const readSavedUser = () => {
+  try {
+    return localStorage.getItem("token")
+      ? JSON.parse(localStorage.getItem("user"))
+      : null;
+  } catch {
+    return null;
+  }
+};
+const saveUser = (user) => localStorage.setItem("user", JSON.stringify(user));
+
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(null);
-  const [token, setToken] = useState(localStorage.getItem("token") || null);
-  const [loading, setLoading] = useState(true);
+  const [user, setUser] = useState(readSavedUser);
 
+  // The name or role may have changed since the last visit
   useEffect(() => {
-    const savedUser = localStorage.getItem("user");
-    if (savedUser && token) {
-      setUser(JSON.parse(savedUser));
-    }
-    setLoading(false);
-  }, [token]);
+    if (!localStorage.getItem("token")) return;
+    axiosClient
+      .get("/auth/profile")
+      .then(({ data }) => {
+        setUser(data);
+        saveUser(data);
+      })
+      .catch(() => {}); // Offline: keep showing what we know
+  }, []);
 
-  const login = (userData, authToken) => {
+  const login = (userData, token) => {
     setUser(userData);
-    setToken(authToken);
-    localStorage.setItem("user", JSON.stringify(userData));
-    localStorage.setItem("token", authToken);
+    saveUser(userData);
+    localStorage.setItem("token", token);
   };
 
   const logout = () => {
     setUser(null);
-    setToken(null);
     localStorage.removeItem("user");
     localStorage.removeItem("token");
   };
 
   return (
-    <AuthContext.Provider value={{ user, token, loading, login, logout }}>
+    <AuthContext.Provider value={{ user, login, logout }}>
       {children}
     </AuthContext.Provider>
   );
 };
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const useAuth = () => useContext(AuthContext);

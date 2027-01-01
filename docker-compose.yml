@@ -1,0 +1,80 @@
+# The whole shop with its database and monitoring, on this computer.
+#   npm run docker:setup   makes the passwords, once
+#   npm run docker:up      starts everything
+# Shop http://localhost:8080, Grafana http://localhost:3000
+name: afterlit
+
+services:
+  db:
+    image: mongo:8
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: afterlit
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:?Run "npm run docker:setup" first}
+    volumes: [db-data:/data/db]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  api:
+    build: ./server
+    image: afterlit-api
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+    environment: &api-settings
+      MONGO_URI: mongodb://afterlit:${MONGO_PASSWORD}@db:27017/afterlit?authSource=admin
+      JWT_SECRET: ${JWT_SECRET:?Run "npm run docker:setup" first}
+      CLIENT_URL: http://localhost:8080
+      TRUST_PROXY: "true"
+      LOKI_URL: http://loki:3100
+
+  # Adds the demo products, accounts and orders, then stops. It does nothing
+  # when the database already holds something.
+  demo-data:
+    image: afterlit-api
+    command: ["node", "demo.js"]
+    restart: "no"
+    depends_on:
+      api: { condition: service_healthy }
+    environment:
+      <<: *api-settings
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-}
+
+  web:
+    build: ./client
+    image: afterlit-web
+    restart: unless-stopped
+    depends_on:
+      api: { condition: service_healthy }
+    ports: ["127.0.0.1:8080:80"]
+
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    restart: unless-stopped
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+    ports: ["127.0.0.1:9090:9090"]
+
+  loki:
+    image: grafana/loki:3.7.11
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:13.4.1
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?Run "npm run docker:setup" first}
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/afterlit.json
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports: ["127.0.0.1:3000:3000"]
+
+volumes:
+  db-data:

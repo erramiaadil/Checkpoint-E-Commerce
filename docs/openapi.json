@@ -1,0 +1,1012 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Afterlit API",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8080/api"
+    }
+  ],
+  "paths": {
+    "/auth/register": {
+      "post": {
+        "summary": "Create an account",
+        "description": "Who may use it: anyone",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "example": "Zap"
+                  },
+                  "email": {
+                    "type": "string",
+                    "example": "zap@example.test"
+                  },
+                  "password": {
+                    "type": "string",
+                    "example": "zap-password"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "JSON"
+          }
+        }
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "summary": "Sign in",
+        "description": "Who may use it: anyone",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "example": "zap@example.test"
+                  },
+                  "password": {
+                    "type": "string",
+                    "example": "zap-password"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "JSON"
+          }
+        }
+      }
+    },
+    "/auth/profile": {
+      "get": {
+        "summary": "Your account",
+        "description": "Who may use it: signed in",
+        "parameters": [],
+        "responses": {
+          "default": {
+            "description": "JSON"
+          }
+        }
+      }
+    },
+    "/products": {
+      "get": {
+        "summary": "Search and filter products",
+        "description": "Who may use it: anyone",
+        "parameters": [
+          {
+            "name": "keyword",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "example": "1"
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "example": "1"
+          },
+          {
+            "name": "min",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "example": "1"
+          },
+          {
+            "name": "max",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "example": "1"
+          },
+          {
+            "name": "stock",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "example": "1"
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "example": "1"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "example": "1"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "example": "1"
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "JSON"
+          }
+        }
+      },
+      "post": {
+        "summary": "Add a product",
+        "description": "Who may use it: admin",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "example": "Lamp"
+                  },
+                  "description": {
+                    "type": "string",
+                    "example": "A lamp"
+                  },
+                  "price": {
+                    "type": "number",
+                    "example": 5
+                  },
+                  "category": {
+                    "type": "string",
+                    "example": "Electronics"
+                  },
+                  "stock": {
+                    "type": "number",
+                    "example": 1
+                  },
+                  "image": {
+                    "type": "string",
+                    "example": "https://example.com/a.jpg"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "JSON"
+          }
+        }
+      }
+    },
+    "/products/home": {
+      "get": {
+        "summary": "Products of the home page",
+        "description": "Who may use it: anyone",
+        "parameters": [],
+        "responses": {
+          "default": {
+            "description": "JSON"
+          }
+        }
+      }
+    },
+    "/products/categories": {
+      "get": {
+        "summary": "Categories",
+        "description": "Who may use it: anyone",
+        "parameters": [],
+        "responses": {
+          "default": {
+            "description": "JSON"
+          }
+        }
+      }
+    },
+    "/products/{id}": {
+      "get": {
+        "summary": "One product",
+        "description": "Who may use it: anyone",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "000000000000000000000001"
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "JSON"
+          }
+        }
+      },
+      "put": {
+        "summary": "Edit a product",
+        "description": "Who may use it: admin",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "000000000000000000000001"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "example": "Lamp"
+                  },
+                  "description": {
+                    "type": "string",
+                    "example": "A lamp"
+                  },
+                  "price": {
+                    "type": "number",
+                    "example": 5
+                  },
+                  "category": {
+                    "type": "string",
+                    "example": "Electronics"
+                  },
+                  "stock": {
+                    "type": "number",
+                    "example": 1
+                  },
+                  "image": {
+                    "type": "string",
+                    "example": "https://example.com/a.jpg"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "JSON"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete a product",
+        "description": "Who may use it: admin",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "000000000000000000000001"
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "JSON"
+          }
+        }
+      }
+    },
+    "/products/{id}/related": {
+      "get": {
+        "summary": "Similar products",
+        "description": "Who may use it: anyone",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "000000000000000000000001"
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "JSON"
+          }
+        }
+      }
+    },
+    "/products/{id}/stock": {
+      "put": {
+        "summary": "Change the stock",
+        "description": "Who may use it: staff",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "000000000000000000000001"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "stock": {
+                    "type": "number",
+                    "example": 5
+                  },
+                  "previous": {
+                    "type": "number",
+                    "example": 4
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "JSON"
+          }
+        }
+      }
+    },
+    "/products/{id}/reviews": {
+      "get": {
+        "summary": "Reviews of a product",
+        "description": "Who may use it: anyone",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "000000000000000000000001"
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "JSON"
+          }
+        }
+      },
+      "post": {
+        "summary": "Write a review",
+        "description": "Who may use it: signed in",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "000000000000000000000001"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "rating": {
+                    "type": "number",
+                    "example": 5
+                  },
+                  "comment": {
+                    "type": "string",
+                    "example": "Good"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "JSON"
+          }
+        }
+      }
+    },
+    "/products/{id}/reviews/{reviewId}": {
+      "put": {
+        "summary": "Edit your review",
+        "description": "Who may use it: its author",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "000000000000000000000001"
+          },
+          {
+            "name": "reviewId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "000000000000000000000001"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "rating": {
+                    "type": "number",
+                    "example": 5
+                  },
+                  "comment": {
+                    "type": "string",
+                    "example": "Good"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "JSON"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete a review",
+        "description": "Who may use it: its author, admin",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "000000000000000000000001"
+          },
+          {
+            "name": "reviewId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "000000000000000000000001"
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "JSON"
+          }
+        }
+      }
+    },
+    "/reviews": {
+      "get": {
+        "summary": "All reviews",
+        "description": "Who may use it: admin",
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "example": "1"
+          },
+          {
+            "name": "rating",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "example": "1"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "example": "1"
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "JSON"
+          }
+        }
+      }
+    },
+    "/cart": {
+      "post": {
+        "summary": "Price a cart",
+        "description": "Who may use it: anyone",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "_id": {
+                          "type": "string",
+                          "example": "000000000000000000000001"
+                        },
+                        "qty": {
+                          "type": "number",
+                          "example": 1
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "JSON"
+          }
+        }
+      }
+    },
+    "/orders": {
+      "post": {
+        "summary": "Place an order",
+        "description": "Who may use it: signed in",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "orderItems": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "_id": {
+                          "type": "string",
+                          "example": "000000000000000000000001"
+                        },
+                        "qty": {
+                          "type": "number",
+                          "example": 1
+                        }
+                      }
+                    }
+                  },
+                  "shippingAddress": {
+                    "type": "object",
+                    "properties": {
+                      "address": {
+                        "type": "string",
+                        "example": "1 Test St"
+                      },
+                      "city": {
+                        "type": "string",
+                        "example": "Town"
+                      },
+                      "postalCode": {
+                        "type": "string",
+                        "example": "1000"
+                      },
+                      "country": {
+                        "type": "string",
+                        "example": "Morocco"
+                      }
+                    }
+                  },
+                  "paymentMethod": {
+                    "type": "string",
+                    "example": "PayPal"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "JSON"
+          }
+        }
+      },
+      "get": {
+        "summary": "All orders",
+        "description": "Who may use it: staff",
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "example": "1"
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "example": "1"
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "example": "1"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "example": "1"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "example": "1"
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "JSON"
+          }
+        }
+      }
+    },
+    "/orders/myorders": {
+      "get": {
+        "summary": "Your orders",
+        "description": "Who may use it: signed in",
+        "parameters": [],
+        "responses": {
+          "default": {
+            "description": "JSON"
+          }
+        }
+      }
+    },
+    "/orders/{id}": {
+      "get": {
+        "summary": "One order",
+        "description": "Who may use it: its customer, staff",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "000000000000000000000001"
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "JSON"
+          }
+        }
+      }
+    },
+    "/orders/{id}/status": {
+      "put": {
+        "summary": "Move an order to its next step",
+        "description": "Who may use it: staff; cancelling: admin",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "000000000000000000000001"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "example": "shipped"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "JSON"
+          }
+        }
+      }
+    },
+    "/admin/stats": {
+      "get": {
+        "summary": "Figures of the dashboard",
+        "description": "Who may use it: staff",
+        "parameters": [],
+        "responses": {
+          "default": {
+            "description": "JSON"
+          }
+        }
+      }
+    },
+    "/admin/sales": {
+      "get": {
+        "summary": "Sales of a period",
+        "description": "Who may use it: admin",
+        "parameters": [
+          {
+            "name": "range",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "example": "1"
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "JSON"
+          }
+        }
+      }
+    },
+    "/users": {
+      "get": {
+        "summary": "All users",
+        "description": "Who may use it: admin",
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "example": "1"
+          },
+          {
+            "name": "role",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "example": "1"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "example": "1"
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "JSON"
+          }
+        }
+      }
+    },
+    "/users/{id}/role": {
+      "put": {
+        "summary": "Change a role",
+        "description": "Who may use it: admin",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "000000000000000000000001"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "role": {
+                    "type": "string",
+                    "example": "staff"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "JSON"
+          }
+        }
+      }
+    },
+    "/users/{id}": {
+      "delete": {
+        "summary": "Delete a user",
+        "description": "Who may use it: admin",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "000000000000000000000001"
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "JSON"
+          }
+        }
+      }
+    },
+    "/audit": {
+      "get": {
+        "summary": "The audit log",
+        "description": "Who may use it: admin",
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "example": "1"
+          },
+          {
+            "name": "action",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "example": "1"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "example": "1"
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "JSON"
+          }
+        }
+      }
+    },
+    "/images/{id}": {
+      "get": {
+        "summary": "An uploaded photo",
+        "description": "Who may use it: anyone",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "000000000000000000000001"
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "JSON"
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "summary": "Is the server up?",
+        "description": "Who may use it: anyone",
+        "parameters": [],
+        "responses": {
+          "default": {
+            "description": "JSON"
+          }
+        }
+      }
+    },
+    "/ready": {
+      "get": {
+        "summary": "Is the database reachable too?",
+        "description": "Who may use it: anyone",
+        "parameters": [],
+        "responses": {
+          "default": {
+            "description": "JSON"
+          }
+        }
+      }
+    }
+  }
+}

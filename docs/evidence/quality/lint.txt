@@ -1,0 +1,5 @@
+server: eslint .
+no errors, no warnings
+
+client: eslint .
+no errors, no warnings

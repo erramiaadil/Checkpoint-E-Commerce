@@ -11,8 +11,10 @@ import {
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import axiosClient from "../api/axiosClient";
+import { useAuth } from "../context/AuthContext";
 import useApi from "../hooks/useApi";
 import { formatPrice, getErrorMessage } from "../utils/format";
+import { isAdmin } from "../utils/roles";
 import AdminList from "./AdminList";
 import ConfirmDialog from "./ConfirmDialog";
 import ProductFormDialog from "./ProductFormDialog";
@@ -21,6 +23,7 @@ import StockEditor from "./StockEditor";
 
 // onChanged runs after a product or its stock has changed
 export default function AdminProducts({ onChanged, onError }) {
+  const canEdit = isAdmin(useAuth().user); // Staff only change the stock
   const [page, setPage] = useState(1);
   const list = useApi(
     "/products",
@@ -78,7 +81,7 @@ export default function AdminProducts({ onChanged, onError }) {
                   <TableCell>Category</TableCell>
                   <TableCell align="right">Price</TableCell>
                   <TableCell>Stock</TableCell>
-                  <TableCell align="right">Actions</TableCell>
+                  {canEdit && <TableCell align="right">Actions</TableCell>}
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -112,23 +115,25 @@ export default function AdminProducts({ onChanged, onError }) {
                         onError={onError}
                       />
                     </TableCell>
-                    <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>
-                      <Button
-                        size="small"
-                        aria-label={`Edit ${product.name}`}
-                        onClick={() => setToEdit(product)}
-                      >
-                        Edit
-                      </Button>
-                      <Button
-                        size="small"
-                        color="error"
-                        aria-label={`Delete ${product.name}`}
-                        onClick={() => setToDelete(product)}
-                      >
-                        Delete
-                      </Button>
-                    </TableCell>
+                    {canEdit && (
+                      <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>
+                        <Button
+                          size="small"
+                          aria-label={`Edit ${product.name}`}
+                          onClick={() => setToEdit(product)}
+                        >
+                          Edit
+                        </Button>
+                        <Button
+                          size="small"
+                          color="error"
+                          aria-label={`Delete ${product.name}`}
+                          onClick={() => setToDelete(product)}
+                        >
+                          Delete
+                        </Button>
+                      </TableCell>
+                    )}
                   </TableRow>
                 ))}
               </TableBody>

@@ -14,4 +14,14 @@ axiosClient.interceptors.request.use((config) => {
   return config;
 });
 
+// The session ended, or the password was changed on another device
+axiosClient.interceptors.response.use(undefined, (error) => {
+  if (error.response?.status === 401 && error.config?.headers.Authorization) {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    window.location.assign("/login");
+  }
+  return Promise.reject(error);
+});
+
 export default axiosClient;

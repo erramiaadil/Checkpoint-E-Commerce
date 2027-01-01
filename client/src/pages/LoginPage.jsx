@@ -6,6 +6,7 @@ import AuthForm, { PasswordField } from "../components/AuthForm";
 import { useAuth } from "../context/AuthContext";
 import usePageTitle from "../hooks/usePageTitle";
 import { getErrorMessage } from "../utils/format";
+import { isStaff } from "../utils/roles";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -30,7 +31,7 @@ export default function LoginPage() {
       const { token, ...user } = data;
       login(user, token);
       // Return to the page that asked for sign-in, if there was one
-      navigate(state?.from || (user.role === "admin" ? "/admin" : "/"), {
+      navigate(state?.from || (isStaff(user) ? "/admin" : "/"), {
         replace: true,
       });
     } catch (err) {

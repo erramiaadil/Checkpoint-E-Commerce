@@ -90,7 +90,7 @@ export default function ProductCard({ product }) {
         fullWidth
         variant="outlined"
         disabled={soldOut}
-        aria-label={`Add ${product.name} to cart`}
+        aria-label={`${soldOut ? "Sold out" : "Add to cart"}: ${product.name}`}
         onClick={() => addToCart(product, 1)}
       >
         {soldOut ? "Sold out" : "Add to cart"}

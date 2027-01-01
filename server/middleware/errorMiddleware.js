@@ -1,15 +1,21 @@
-// Handle 404 routes that don't exist
-export const notFound = (req, res, next) => {
-  const error = new Error(`Not Found - ${req.originalUrl}`);
-  res.status(404);
-  next(error);
+import { logger } from "../utils/logger.js";
+
+// Handle addresses that don't exist
+export const notFound = (req, res) => {
+  res.status(404).json({ message: "Not found" });
 };
 
-// Global error catcher
+// Everything a controller doesn't handle itself ends up here. Details of
+// unexpected errors are logged, and never sent to the visitor.
 export const errorHandler = (err, req, res, next) => {
-  const statusCode = res.statusCode === 200 ? err.status || 500 : res.statusCode;
-  res.status(statusCode).json({
-    message: err.message,
-    stack: process.env.NODE_ENV === "production" ? null : err.stack,
-  });
+  if (res.headersSent) return next(err);
+
+  const status = err.status ?? 500;
+  if (status < 500) {
+    const message =
+      err.type === "entity.parse.failed" ? "Invalid JSON" : err.message;
+    return res.status(status).json({ message });
+  }
+  (req.log ?? logger).error({ err }, "Unexpected error");
+  res.status(500).json({ message: "Something went wrong. Please try again." });
 };

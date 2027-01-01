@@ -1,15 +1,14 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import Loader from "./Loader";
+import { isStaff } from "../utils/roles";
 
-export default function ProtectedRoute({ adminOnly = false }) {
-  const { user, loading } = useAuth();
+export default function ProtectedRoute({ staffOnly = false }) {
+  const { user } = useAuth();
   const { pathname } = useLocation();
 
-  if (loading) return <Loader />;
   // Remember the page so sign-in can bring the visitor back to it
   if (!user) return <Navigate to="/login" replace state={{ from: pathname }} />;
-  if (adminOnly && user.role !== "admin") return <Navigate to="/" replace />;
+  if (staffOnly && !isStaff(user)) return <Navigate to="/" replace />;
 
   return <Outlet />;
 }

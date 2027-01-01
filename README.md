@@ -14,17 +14,19 @@ It is a student project for a master's degree. You can browse, order and write r
 - Reviews with star ratings, marked when the customer ordered the product
 - Light and dark themes, on desktop and phones
 
-**Admin dashboard**
+**Dashboard**
 
+- Three roles: customers shop, staff prepare orders and change stock, admins do everything
 - Sales overview by week, month or year
 - Order search and filters, and order steps: processing, shipped, delivered or cancelled
 - Products: add, edit and delete, upload photos and change stock from the list
-- Lists of reviews and customers
+- Reviews, users and their roles, and an audit log of who did what
 
 **Behind the scenes**
 
 - The server sets the prices and totals, so changing them in the browser has no effect
 - Stock goes down when an order is placed, and goes back up if the order is cancelled
+- Automated tests, security checks, a Docker setup, and a live Grafana dashboard with alerts
 - Passwords are hashed, and admin routes are protected on the server as well as in the interface
 
 ## Built with
@@ -34,8 +36,35 @@ It is a student project for a master's degree. You can browse, order and write r
 | Client | React 19, Vite, Material UI, React Router, Axios |
 | Server | Node, Express 5, Mongoose, JSON Web Tokens, bcrypt |
 | Database | MongoDB (Atlas or local) |
+| Tests | Vitest, Supertest, Playwright, axe, k6, OWASP ZAP |
+| Operation | Docker Compose, nginx, Prometheus, Loki, Grafana |
 
-## Getting started
+## Reports
+
+- [ISO/IEC 25010 quality report](docs/reports/Afterlit_ISO_25010_Report.pdf)
+- [Final project report (PFE)](docs/reports/Afterlit_PFE_Report.pdf)
+- Raw test results: [docs/evidence](docs/evidence)
+
+## Quick start with Docker
+
+This is the easiest way to try the shop. It needs [Docker Desktop](https://www.docker.com/products/docker-desktop/) and [Node.js](https://nodejs.org), and uses its own database with demo data.
+
+```bash
+npm run docker:setup
+npm run docker:up
+```
+
+The first command writes new random passwords to `.env`. The second starts everything.
+
+| Address | What it is | Sign in |
+|---|---|---|
+| <http://localhost:8080> | The shop | `admin@demo.test`, `staff@demo.test` or `lena@demo.test`, with `DEMO_PASSWORD` from `.env` |
+| <http://localhost:3000> | Grafana dashboard | `admin`, with `GRAFANA_PASSWORD` from `.env` |
+| <http://localhost:9090> | Prometheus, with the alerts | No sign-in |
+
+`npm run docker:down` stops it and keeps the data.
+
+## Getting started without Docker
 
 You need [Node.js](https://nodejs.org) 22.12 or later, and a MongoDB database. A free [MongoDB Atlas](https://www.mongodb.com/atlas) cluster works.
 
@@ -59,6 +88,7 @@ Copy `server/.env.example` to `server/.env`, then fill it in:
 | `NODE_ENV` | `development` on your computer |
 | `MONGO_URI` | Address of your MongoDB database |
 | `JWT_SECRET` | A long random text used to sign logins |
+| `CLIENT_URL` | Optional: address of the site, `http://localhost:5173` by default. The API refuses other sites. |
 | `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | The first admin account, used in step 4 |
 
 This command prints a good `JWT_SECRET`:
@@ -113,6 +143,25 @@ Run these from the project folder.
 | `npm run data:import --prefix server` | **Deletes all products and reviews**, then adds the sample products |
 | `npm run data:destroy --prefix server` | **Deletes all products and reviews** |
 
+## Tests
+
+The tests never use your real database. Install the browsers once with `npm install && npx playwright install chromium firefox`, and start a throwaway database with `npm run test:db`.
+
+| Command | What it does |
+|---|---|
+| `npm test` | Unit and integration tests of the server |
+| `npm run test:coverage --prefix server` | The same, with coverage |
+| `npm run test:e2e` | Browser tests: Chromium, Firefox, phone, accessibility |
+| `npm run test:e2e:watch` | Plays a customer's journey in a visible browser, good for a demo |
+| `npm run test:attacks` | 30 attacks on the Docker shop |
+| `npm run test:load` | 55 users at once on the Docker shop, for about a minute |
+| `npm run test:outage` | Stops the database and the API, and measures the recovery |
+| `npm run test:zap` | OWASP ZAP scan of the Docker shop, about 5 minutes |
+
+The last four need the Docker shop. After the attacks, wait one minute before the next test, because sign-in is locked for that long.
+
+`node docs/reports/src/iso.mjs` and `node docs/reports/src/pfe.mjs` build the reports again from the results in `docs/evidence`.
+
 ## Project structure
 
 ```text
@@ -130,7 +179,12 @@ server/
   middleware/   Login checks and error handling
   models/       Database models and their rules
   routes/       API addresses
+  tests/        Unit and integration tests
   utils/        Shared helpers
+e2e/            Browser tests
+tests/          Attacks, load test, outage test, ZAP scan
+monitoring/     Prometheus, alerts and the Grafana dashboard
+docs/           Reports, test results and the API description
 ```
 
 ## API
@@ -140,24 +194,27 @@ All addresses start with `/api`. "Signed in" routes need an `Authorization: Bear
 | Address | What it's for | Who can use it |
 |---|---|---|
 | `POST /auth/register`, `POST /auth/login` | Create an account, sign in | Everyone |
-| `GET /auth/profile` | Your account | Signed in |
+| `GET` or `PUT /auth/profile` | See or edit your account | Signed in |
 | `GET /products` | Search, filter, sort and page through products | Everyone |
 | `GET /products/home`, `/products/categories` | Home page content, category list | Everyone |
 | `GET /products/:id`, `/products/:id/related` | One product, similar products | Everyone |
 | `POST /products`, `PUT` or `DELETE /products/:id` | Add, edit or delete a product | Admin |
-| `PUT /products/:id/stock` | Change the stock | Admin |
+| `PUT /products/:id/stock` | Change the stock | Staff, admin |
 | `GET /products/:id/reviews` | Reviews of a product | Everyone |
 | `POST /products/:id/reviews` | Write a review, one per product | Signed in |
 | `PUT /products/:id/reviews/:reviewId` | Edit a review | Its author |
 | `DELETE /products/:id/reviews/:reviewId` | Delete a review | Its author or an admin |
 | `POST /cart` | Current prices and stock for a cart | Everyone |
 | `POST /orders`, `GET /orders/myorders` | Place an order, list your orders | Signed in |
-| `GET /orders/:id` | One order | Its customer or an admin |
-| `GET /orders`, `PUT /orders/:id/status` | Search all orders, change an order's step | Admin |
+| `GET /orders/:id` | One order | Its customer, staff, admin |
+| `GET /orders`, `PUT /orders/:id/status` | Search all orders, change an order's step | Staff, admin; only admins cancel |
 | `GET /images/:id` | An uploaded photo | Everyone |
 | `POST /images` | Upload a photo | Admin |
-| `GET /reviews`, `/users` | All reviews, all customers | Admin |
-| `GET /admin/stats`, `/admin/sales` | Dashboard figures | Admin |
-| `GET /health` | Check that the API is running | Everyone |
+| `GET /reviews`, `/users` | All reviews, all users | Admin |
+| `PUT /users/:id/role`, `DELETE /users/:id` | Change a role, delete a user | Admin |
+| `GET /audit` | The audit log | Admin |
+| `GET /admin/stats` | Dashboard figures | Staff, admin |
+| `GET /admin/sales` | Sales by period | Admin |
+| `GET /health`, `/ready` | Is the API running, and is the database reachable? | Everyone |
 
 Product names and photos belong to their owners and are used here only for a demo.

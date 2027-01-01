@@ -16,9 +16,12 @@ import {
     getReviews,
     updateReview,
 } from "../controllers/reviewController.js";
-import { adminOnly, protect } from "../middleware/authMiddleware.js";
+import { adminOnly, protect, staffOnly } from "../middleware/authMiddleware.js";
+import { checkId } from "../middleware/inputMiddleware.js";
 
 const router = express.Router();
+router.param("id", checkId);
+router.param("reviewId", checkId);
 
 router.route("/").get(getProducts).post(protect, adminOnly, createProduct);
 
@@ -33,7 +36,7 @@ router
 
 router.get("/:id/related", getRelatedProducts);
 
-router.put("/:id/stock", protect, adminOnly, updateStock);
+router.put("/:id/stock", protect, staffOnly, updateStock);
 
 router.route("/:id/reviews").get(getReviews).post(protect, createReview);
 

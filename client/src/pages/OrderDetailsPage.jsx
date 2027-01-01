@@ -18,6 +18,7 @@ import {
   getErrorMessage,
   shortId,
 } from "../utils/format";
+import { isStaff } from "../utils/roles";
 
 const PAYMENT_LABELS = { Stripe: "Credit or debit card", PayPal: "PayPal" };
 
@@ -38,8 +39,8 @@ export default function OrderDetailsPage() {
   const [error, setError] = useState("");
   const [actionError, setActionError] = useState("");
 
-  const isAdmin = user.role === "admin";
-  const backTo = isAdmin ? "/admin" : "/profile";
+  const fromShop = isStaff(user);
+  const backTo = fromShop ? "/admin" : "/profile";
   usePageTitle(order ? `Order ${shortId(order._id)}` : "Order");
 
   useEffect(() => {
@@ -56,7 +57,7 @@ export default function OrderDetailsPage() {
       <EmptyState
         title="We can't show this order"
         text={error}
-        actionLabel={isAdmin ? "Back to dashboard" : "Back to my orders"}
+        actionLabel={fromShop ? "Back to dashboard" : "Back to my orders"}
         actionTo={backTo}
       />
     );
@@ -68,7 +69,7 @@ export default function OrderDetailsPage() {
   return (
     <Container maxWidth="lg" sx={{ pt: { xs: 2, md: 4 } }}>
       <Button component={Link} to={backTo} startIcon={<ArrowBackIcon />}>
-        {isAdmin ? "Dashboard" : "My orders"}
+        {fromShop ? "Dashboard" : "My orders"}
       </Button>
 
       {state?.placed && (
@@ -110,7 +111,7 @@ export default function OrderDetailsPage() {
             Placed {formatDate(order.createdAt)}
           </Typography>
         </Box>
-        {isAdmin && (
+        {fromShop && (
           <OrderActions
             order={order}
             onUpdated={setOrder}

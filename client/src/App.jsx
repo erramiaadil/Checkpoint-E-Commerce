@@ -44,8 +44,8 @@ export default function App() {
               <Route path="/order/:id" element={<OrderDetailsPage />} />
             </Route>
 
-            {/* Admin Only Protected Endpoints */}
-            <Route element={<ProtectedRoute adminOnly />}>
+            {/* Staff and admins. The dashboard shows each role its own sections. */}
+            <Route element={<ProtectedRoute staffOnly />}>
               <Route path="/admin" element={<AdminDashboardPage />} />
             </Route>
 

@@ -1,0 +1,76 @@
+
+1. Injection: database commands or SQL instead of text
+  BLOCKED  sign in with email {"$gt":""}
+           -> 400 Invalid characters in the request
+  BLOCKED  sign in with email {"$ne":null}
+           -> 400 Invalid characters in the request
+  BLOCKED  sign in with email {"$where":"sleep(5000)"}
+           -> 400 Invalid characters in the request
+  BLOCKED  sign in with ' OR '1'='1' --
+           -> 401 Invalid email or password
+  BLOCKED  search for ' OR '1'='1' --
+           -> 200, 0 products
+  BLOCKED  search with category[$ne]=x
+           -> 200, treated as no filter
+
+2. Cross-site scripting (XSS): a script inside a review or a photo
+  BLOCKED  post a review holding a script
+           -> 201, stored as plain text (e2e/shop.spec.js proves it never runs)
+  BLOCKED  run a script written in the page
+           -> Content-Security-Policy: script-src 'self'
+  BLOCKED  use javascript:alert(1) as a photo
+           -> 400 Product validation failed: images: Extra photos must be uploaded, or a web address
+  BLOCKED  upload a web page named as a PNG
+           -> 400 Choose a JPG, PNG or WebP photo
+
+3. Cross-site request forgery (CSRF): another site acts as the customer
+  BLOCKED  order from evil.example, as the customer's browser would send it
+           -> 401 Sign in to continue (no cookie exists that a browser could add by itself)
+  BLOCKED  ask permission to send a token from evil.example
+           -> allowed origin: none
+  BLOCKED  look for a session cookie to abuse
+           -> Set-Cookie: none
+
+4. Path traversal: reading files outside the site
+  BLOCKED  GET /..%2f..%2f..%2fetc%2fpasswd
+           -> 400, no file
+  BLOCKED  GET /assets/..%2f..%2f..%2fetc/passwd
+           -> 400, no file
+  BLOCKED  GET /api/images/..%2f..%2f.env
+           -> 200, the normal shop page
+  BLOCKED  GET /api/images/%2e%2e%2fserver.js
+           -> 404, no file
+  BLOCKED  GET /.env
+           -> 200, the normal shop page
+  BLOCKED  GET /assets/../../.git/config
+           -> 200, the normal shop page
+
+5. Command injection: shell commands where text is expected
+  BLOCKED  search for ; cat /etc/passwd
+           -> 200, 0 products, no delay
+  BLOCKED  search for $(sleep 5)
+           -> 200, 0 products, no delay
+  BLOCKED  search for `sleep 5`
+           -> 200, 0 products, no delay
+  BLOCKED  search for | whoami
+           -> 200, 0 products, no delay
+
+6. Taking rights that belong to others
+  BLOCKED  read another customer's order
+           -> 403 Not authorized to view this order
+  BLOCKED  list every user as a customer
+           -> 403 Your role can't do this
+  BLOCKED  send role "admin" with a name change
+           -> 200, role is still customer
+  BLOCKED  use a token without a signature
+           -> 401 Your session has ended. Sign in again.
+  BLOCKED  change the user inside a token
+           -> 401 Your session has ended. Sign in again.
+  BLOCKED  order with a price of $0.01
+           -> 201, charged $129.95
+
+7. Guessing a password
+  BLOCKED  14 wrong passwords in a row
+           -> 401 401 401 401 401 401 401 401 401 429 429 429 429 429
+
+Every attack was blocked.

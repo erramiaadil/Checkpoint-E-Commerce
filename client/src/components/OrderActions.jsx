@@ -9,12 +9,15 @@ import {
 } from "@mui/material";
 import { useState } from "react";
 import axiosClient from "../api/axiosClient";
+import { useAuth } from "../context/AuthContext";
 import { getErrorMessage, shortId } from "../utils/format";
+import { isAdmin } from "../utils/roles";
 
 const NEXT_STEP = { processing: "shipped", shipped: "delivered" };
 
-// Admin buttons that move an order to its next step, or cancel it
+// Buttons that move an order to its next step, or let an admin cancel it
 export default function OrderActions({ order, size, onUpdated, onError }) {
+  const { user } = useAuth();
   const [saving, setSaving] = useState("");
   const [confirming, setConfirming] = useState(false);
 
@@ -40,7 +43,7 @@ export default function OrderActions({ order, size, onUpdated, onError }) {
 
   return (
     <Box sx={{ display: "inline-flex", gap: 1 }}>
-      {order.status === "processing" && (
+      {order.status === "processing" && isAdmin(user) && (
         <Button
           size={size}
           color="error"
@@ -56,7 +59,7 @@ export default function OrderActions({ order, size, onUpdated, onError }) {
         variant="outlined"
         loading={saving === next}
         disabled={Boolean(saving)}
-        aria-label={`Mark order ${shortId(order._id)} as ${next}`}
+        aria-label={`Mark ${next}: order ${shortId(order._id)}`}
         onClick={() => moveTo(next)}
       >
         Mark {next}

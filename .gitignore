@@ -14,3 +14,8 @@ client/.env
 # OS / Editor files
 .DS_Store
 *.log
+
+# Test results
+coverage/
+test-results/
+playwright-report/

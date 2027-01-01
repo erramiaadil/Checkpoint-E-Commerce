@@ -16,6 +16,7 @@ import axiosClient from "../api/axiosClient";
 import { useAuth } from "../context/AuthContext";
 import { formatDate, getErrorMessage, plural } from "../utils/format";
 import ReviewForm from "./ReviewForm";
+import { isAdmin } from "../utils/roles";
 
 function Summary({ average, total, stars: ratings }) {
   return (
@@ -265,7 +266,7 @@ export default function Reviews({ productId, onChange }) {
                     key={review._id}
                     review={review}
                     isMine={isMine}
-                    canDelete={isMine || user?.role === "admin"}
+                    canDelete={isMine || isAdmin(user)}
                     onEdit={() => setEditing(true)}
                     onDelete={() => setToDelete(review)}
                   />

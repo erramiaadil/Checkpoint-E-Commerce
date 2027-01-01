@@ -30,6 +30,7 @@ import { useCatalog } from "../context/CatalogContext";
 import Logo from "./Logo";
 import SearchForm from "./SearchForm";
 import ThemeToggle from "./ThemeToggle";
+import { isStaff } from "../utils/roles";
 
 const categoryPath = (category) => `/?category=${encodeURIComponent(category)}`;
 
@@ -75,8 +76,8 @@ export default function Navbar() {
   const accountLinks = user
     ? [
         { label: "My account", to: "/profile" },
-        ...(user.role === "admin"
-          ? [{ label: "Admin dashboard", to: "/admin" }]
+        ...(isStaff(user)
+          ? [{ label: "Dashboard", to: "/admin" }]
           : []),
       ]
     : [

@@ -1,0 +1,19 @@
+Before
+  Website : 200 in 72 ms
+  Alive?  : 200 in 5 ms  {"status":"ok"}
+  Ready?  : 200 in 7 ms  {"status":"ready"}
+  Products: 200 in 8 ms  {"items":[{"_id":"6b37b7ddfb5d9befb2e3a1a5","name":"JBL Flip 6 Waterproof Bluetooth Speake
+
+Database stopped
+  Website : 200 in 4 ms
+  Alive?  : 200 in 2 ms  {"status":"ok"}
+  Ready?  : 503 in 2 ms  {"status":"database unavailable"}
+  Products: 500 in 5006 ms  {"message":"Something went wrong. Please try again."}
+  Database started again: ready after 9.7 s, without restarting the API
+
+API stopped
+  Website : 200 in 5 ms
+  Products: TimeoutError in 15008 ms
+  Alert "ApiDown" fired after 10.3 s
+  API started again: ready after 0.5 s
+  Alert cleared after 8.2 s

@@ -37,6 +37,7 @@ const productSchema = new mongoose.Schema(
       type: Number,
       required: [true, "Please provide a product price"],
       default: 0.0,
+      min: [0, "The price can't be negative"],
     },
     category: {
       type: String,
@@ -46,6 +47,11 @@ const productSchema = new mongoose.Schema(
       type: Number,
       required: [true, "Please provide stock quantity"],
       default: 0,
+      min: [0, "The stock can't be negative"],
+      validate: {
+        validator: Number.isInteger,
+        message: "The stock must be a whole number",
+      },
     },
     image: {
       type: String,

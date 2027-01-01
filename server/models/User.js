@@ -1,11 +1,14 @@
 import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
+import { ROLES } from "../constants.js";
 
 const userSchema = new mongoose.Schema(
   {
     name: {
       type: String,
       required: [true, "Please provide a name"],
+      trim: true,
+      maxlength: [80, "Keep your name under 80 characters"],
     },
     email: {
       type: String,
@@ -13,16 +16,23 @@ const userSchema = new mongoose.Schema(
       unique: true,
       lowercase: true,
       trim: true,
+      maxlength: [254, "This email is too long"],
+      match: [/^[^\s@]+@[^\s@]+\.[^\s@]+$/, "Enter a valid email"],
     },
     password: {
       type: String,
       required: [true, "Please provide a password"],
-      minlength: 6,
+      minlength: [6, "Use at least 6 characters for your password"],
     },
     role: {
       type: String,
-      enum: ["customer", "admin"],
+      enum: ROLES,
       default: "customer",
+    },
+    // Goes up when the password changes. Older sign-ins then stop working.
+    tokenVersion: {
+      type: Number,
+      default: 0,
     },
   },
   { timestamps: true },

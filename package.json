@@ -2,12 +2,26 @@
   "name": "ecommerce-mern",
   "version": "1.0.0",
   "description": "Full-stack MERN E-Commerce Website",
+  "type": "module",
   "scripts": {
     "client": "npm run dev --prefix client",
     "server": "npm run dev --prefix server",
-    "dev": "concurrently \"npm run server\" \"npm run client\""
+    "dev": "concurrently \"npm run server\" \"npm run client\"",
+    "docker:setup": "node scripts/setup-docker.mjs",
+    "docker:up": "docker compose up -d --build",
+    "docker:down": "docker compose down",
+    "test": "npm test --prefix server",
+    "test:e2e": "playwright test",
+    "test:db": "docker run -d --rm --name afterlit-test-db -p 127.0.0.1:27018:27017 mongo:8",
+    "test:e2e:watch": "playwright test shop --project=chromium --headed --workers=1",
+    "test:attacks": "node tests/security/attacks.mjs",
+    "test:outage": "node tests/reliability/outage.mjs",
+    "test:load": "docker run --rm --env-file .env -v ./tests/load:/tests:ro grafana/k6:2.4.0 run --quiet /tests/shop.js",
+    "test:zap": "node tests/security/zap.mjs"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
     "concurrently": "^10.0.5"
   }
 }
