@@ -41,9 +41,9 @@ It is a student project for a master's degree. You can browse, order and write r
 
 ## Reports
 
-- [ISO/IEC 25010 quality report](docs/reports/Afterlit_ISO_25010_Report.pdf)
-- [Final project report (PFE)](docs/reports/Afterlit_PFE_Report.pdf)
-- Raw test results: [docs/evidence](docs/evidence)
+The ISO/IEC 25010 quality report and the final project report (PFE) are built as PDFs in `docs/reports`. Git ignores the PDFs; [Tests](#tests) shows how to build them.
+
+The raw test results are in [docs/evidence](docs/evidence).
 
 ## Quick start with Docker
 

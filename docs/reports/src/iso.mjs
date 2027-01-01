@@ -123,7 +123,7 @@ r.table(["Characteristic", "How it was checked", "Proof", "Verdict"], [
   ["Usability", "axe on every kind of page in both themes, keyboard sign-in", "0 violations of WCAG 2.1 A and AA rules that axe can check", ok("Met")],
   ["Reliability", "Parallel orders, outages", "Stock stays correct, service returns by itself", ok("Met")],
   ["Security", "ZAP, attack script, role tests, package audit", `${f.attacks} attacks blocked, every protected route tested with each role`, ok("Met, with accepted risks")],
-  ["Maintainability", "ESLint, coverage, layers, CI file", `${f.statements}% covered, 0 lint errors`, ok("Met")],
+  ["Maintainability", "ESLint, coverage, layers, checks on GitHub", `${f.statements}% covered, 0 lint errors, first GitHub run passed`, ok("Met")],
   ["Portability", "Docker Compose, settings outside the code", "Three commands to a running shop, on any system with Docker", ok("Met")],
 ], "Verdict for each characteristic", { widths: ["19%", "31%", "34%"] });
 r.h3("Accepted risks and limits");
@@ -133,7 +133,6 @@ r.list([
   "<b>Everything ran on one computer.</b> The load test shared its processor and had no internet delay, so real visitors will see longer times.",
   "<b>The local version uses HTTP.</b> A public version needs HTTPS and database backups.",
   "<b>Accessibility was checked automatically.</b> Nobody has tested it with a screen reader yet. Safari was not tested.",
-  "<b>The CI file has not run on GitHub yet.</b> It runs the same commands as the ones used here.",
   "<b>Passwords need only 6 characters.</b> The limit on tries reduces the risk; a longer minimum is a simple next step.",
 ]);
 

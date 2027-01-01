@@ -345,7 +345,7 @@ sprint(4, "Chapter VII", {
     r.p(`k6 sent ${f.requests.toLocaleString("en-US")} requests in under a minute, and ${f.failedRequests} failed. 95% were answered within ${f.p95} ms, and the slowest took ${f.slowest} ms. The test ran on the same computer as the shop, so internet delay is not included.`);
     r.h3("Deployment");
     r.p("Each image only holds what it needs: the website's image has no source code and no Node, and the server runs without administrator rights. Each service has a health check, and the next one waits for it. Data stays in a Docker volume when containers are replaced.");
-    r.p("For a public version, the same images would run on a rented server behind HTTPS, with MongoDB Atlas as the database. The GitHub Actions file is ready to check each push.");
+    r.p("For a public version, the same images would run on a rented server behind HTTPS, with MongoDB Atlas as the database. GitHub Actions checks each push to GitHub, and its first run passed.");
     r.h3("Monitoring");
     r.shot("grafana.png", "Live Grafana dashboard after a load test and the attack script");
     r.table(["Alert", "When"], [["ApiDown", "No answer for 15 seconds"], ["ManyServerErrors", "More than 5% of requests fail for 30 seconds"], ["SlowApi", "5% of requests take longer than half a second, for one minute"], ["PasswordGuessing", "More than 5 refused sign-ins in one minute"]], "Alerts", { widths: ["30%"] });

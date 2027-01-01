@@ -19,3 +19,6 @@ client/.env
 coverage/
 test-results/
 playwright-report/
+
+# Built reports
+docs/reports/*.pdf
