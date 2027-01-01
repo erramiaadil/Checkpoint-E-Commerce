@@ -24,7 +24,16 @@ export const ADDRESS = {
 
 export const useDatabase = (name) => {
   beforeAll(async () => {
-    await mongoose.connect(`${SERVER}/afterlit_test_${name}`);
+    try {
+      await mongoose.connect(`${SERVER}/afterlit_test_${name}`, {
+        serverSelectionTimeoutMS: 5_000,
+      });
+    } catch (cause) {
+      throw new Error(
+        `No test database at ${SERVER}. Open Docker Desktop, then run "npm run test:db" from the project folder.`,
+        { cause },
+      );
+    }
     await Promise.all(Object.values(mongoose.models).map((m) => m.init()));
   });
   beforeEach(async () => {
@@ -33,6 +42,7 @@ export const useDatabase = (name) => {
     );
   });
   afterAll(async () => {
+    if (mongoose.connection.readyState !== 1) return;
     await mongoose.connection.dropDatabase();
     await mongoose.disconnect();
   });

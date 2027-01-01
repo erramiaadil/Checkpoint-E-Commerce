@@ -158,7 +158,7 @@ The tests never use your real database. Install the browsers once with `npm inst
 | `npm run test:outage` | Stops the database and the API, and measures the recovery |
 | `npm run test:zap` | OWASP ZAP scan of the Docker shop, about 5 minutes |
 
-The last four need the Docker shop. After the attacks, wait one minute before the next test, because sign-in is locked for that long.
+The last four need the Docker shop. The attacks lock sign-in for one minute. The load test waits for that by itself; wait yourself before running the attacks again or the ZAP scan.
 
 `node docs/reports/src/iso.mjs` and `node docs/reports/src/pfe.mjs` build the reports again from the results in `docs/evidence`.
 

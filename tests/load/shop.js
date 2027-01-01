@@ -7,6 +7,7 @@ import http from "k6/http";
 const API = `${__ENV.SHOP || "http://host.docker.internal:8080"}/api`;
 
 export const options = {
+  setupTimeout: "2m", // setup may wait for the sign-in lock
   scenarios: {
     browse: {
       executor: "ramping-vus",
@@ -39,11 +40,21 @@ const ok = (res, status = 200) => check(res, { "expected answer": (r) => r.statu
 
 export function setup() {
   const signIn = (email) =>
-    http.post(`${API}/auth/login`, JSON.stringify({ email, password: __ENV.DEMO_PASSWORD }), named("sign in", json)).json("token");
-  const admin = signIn("admin@demo.test");
-  const customer = signIn("omar@demo.test");
+    http.post(`${API}/auth/login`, JSON.stringify({ email, password: __ENV.DEMO_PASSWORD }), {
+      ...named("sign in", json),
+      responseCallback: http.expectedStatuses(200, 429),
+    });
+  // The attack demo locks sign-in for a minute
+  const first = signIn("admin@demo.test");
+  if (first.status === 429) {
+    const seconds = (Number(first.headers["Retry-After"]) || 60) + 1;
+    console.log(`Sign-in is locked after the attack demo. Starting in ${seconds} seconds.`);
+    sleep(seconds);
+  }
+  const admin = signIn("admin@demo.test").json("token");
+  const customer = signIn("omar@demo.test").json("token");
   if (!admin || !customer) {
-    exec.test.abort("Could not sign in. After the attack demo, wait one minute.");
+    exec.test.abort("Could not sign in. Is DEMO_PASSWORD in .env the one the shop was started with?");
   }
   const products = http.get(`${API}/products?limit=20`, named("catalogue")).json("items");
   // Enough stock for the whole test
